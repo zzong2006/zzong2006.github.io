@@ -20,6 +20,8 @@ aliases:
 
 검색어가 10토큰, 문서 하나가 500토큰이라고 하자. 모델은 28층짜리다.
 
+층 하나는 self-attention 과 MLP 를 묶은 블록이다. 토큰마다 벡터가 하나씩 있고, self-attention 에서 다른 토큰의 정보를 섞은 다음 MLP 에서 토큰마다 따로 계산한다. 이 블록을 28번 지나면 점수가 나온다. ([[transformer|Transformer]])
+
 - 문서 하나를 읽을 때 입력은 510토큰이다.
 - 문서 100개면 51,000토큰이고, 토큰마다 28층을 지난다.
 - 토큰이 층 하나를 지나는 일이 검색 한 번에 약 143만 번 일어난다.
@@ -57,13 +59,18 @@ flowchart LR
 
 ## C.2) 중간 층에서 토큰 합치기
 
-모델 안에서 길이를 줄이는 방법도 있다. 앞쪽 층은 모든 토큰을 읽고, 중간 층에서 이웃한 토큰 몇 개를 평균 내 하나로 합친다. 그 뒤의 층은 짧아진 입력만 처리한다. 층별 토큰 압축(Layer-wise Token Compression, LTC)이라고 한다.
+모델이 읽는 도중에 길이를 줄이는 방법도 있다. 앞쪽 층은 모든 토큰을 읽고, 중간에서 이웃한 토큰 몇 개를 하나로 합친 뒤, 나머지 층은 짧아진 입력만 읽는다. 층별 토큰 압축(Layer-wise Token Compression, LTC)이라고 한다 \[[[Cross-Encoder 최적화 기법#^ref-ltc|1]]\].
 
-![[img-7993b8191f.png]]
+**합치는 것은 층이 아니라 토큰이다.** 앞 층의 MLP 까지 끝난 벡터를 이웃끼리 평균 내고, 그 결과를 다음 층의 self-attention 에 넣는다. 아래는 7층과 8층 사이에서 문서 토큰을 네 개씩 합치는 모습이다.
+
+![[img-387434c04b.png]]
+
+- 층은 28개 그대로다. 8층부터 층 하나가 처리하는 토큰이 줄어든다.
+- 벡터의 크기도 그대로다. 1,024차원 벡터 네 개를 평균 내면 1,024차원 벡터 하나가 된다.
 
 510토큰을 읽다가 8층부터 40%인 204토큰만 남긴다고 하자. 28층 전체에서 처리하는 토큰 수는 원래의 55%가 된다.
 
-**처음부터 합치지 않는 이유는 앞쪽 층이 검색어와 문서의 단어를 맞춰 보기 때문이다.** "실내" 와 "놀이터" 를 맞춰 보기 전에 주변 단어와 섞으면 그 정보가 흐려진다. LTC 논문은 합치는 위치와 비율을 바꿔 가며 순위 품질(nDCG@10, 높을수록 좋다)을 비교했다.
+**처음부터 합치지 않는 이유는 앞쪽 층이 검색어와 문서의 단어를 맞춰 보기 때문이다.** "실내" 와 "놀이터" 를 맞춰 보기 전에 주변 단어와 섞으면 그 정보가 흐려진다. 아래는 LTC 논문이 Qwen3-0.6B 로 합치는 위치와 비율을 바꿔 가며 측정한 순위 품질(nDCG@10, 높을수록 좋다)이다 \[[[Cross-Encoder 최적화 기법#^ref-ltc|1]]\].
 
 ![[img-ce8c5c67bc.png]]
 
@@ -73,7 +80,18 @@ flowchart LR
 
 늦게 합칠수록 안전하지만 줄어드는 계산도 적다. 처리 토큰이 55%로 줄어도 처리량은 25%만 늘었듯, 계산이 준 만큼 빨라지지도 않는다. 실제 속도는 따로 측정해야 한다.
 
-[[token pooling]] 도 이웃 토큰을 합치지만 목적이 다르다. ColBERT 의 token pooling 은 저장할 문서 벡터 수를 줄이고, LTC 는 모델이 읽는 도중의 계산을 줄인다.
+## C.3) 토큰 줄이기 연구의 흐름
+
+층을 지나면서 토큰을 줄이는 연구는 2020년 무렵부터 이어져 왔고, 방식은 크게 두 가지다.
+
+- **덜 중요한 토큰을 버린다.** PoWER-BERT(2020)는 다른 토큰이 적게 참고한 토큰부터 버린다. 정확도 손실을 1% 미만으로 두고 BERT 추론을 최대 4.5배 빠르게 했다 \[[[Cross-Encoder 최적화 기법#^ref-power|2]]\].
+- **토큰 여러 개를 하나로 합친다.** Funnel-Transformer(2020)는 이웃한 벡터 두 개를 평균 내 길이를 절반으로 줄이는 일을 몇 층마다 반복한다 \[[[Cross-Encoder 최적화 기법#^ref-funnel|3]]\]. ToMe(2022)는 이미지 모델에서 비슷한 토큰끼리 합쳐, 다시 학습하지 않고 처리량을 약 2배로 늘렸다 \[[[Cross-Encoder 최적화 기법#^ref-tome|4]]\].
+
+줄이는 자리도 연구마다 다르다. PoWER-BERT 와 ToMe 는 층 안의 self-attention 과 MLP 사이에서 줄이고, LTC 는 층과 층 사이에서 줄인다.
+
+Reranker 에서는 bge-reranker-v2.5-gemma2-lightweight 가 LTC 보다 먼저 같은 자리에서 문서 토큰을 합쳤다. 8층에서 두 개씩 합치고 42층 중 25층에서 계산을 끝내면 계산량이 60% 줄어든다. 이때 여러 언어의 검색을 평가하는 MIRACL 에서 nDCG@10 은 77.3 에서 77.1 이 됐다 \[[[Cross-Encoder 최적화 기법#^ref-bge|5]]\]. LTC 논문은 몇 층에서 얼마나 합쳐야 품질이 유지되는지를 비교했다.
+
+[[token pooling]] 도 이웃 토큰을 합치지만 목적이 다르다. ColBERT 의 token pooling 은 저장할 문서 벡터 수를 줄이고, 위의 방법은 모델이 읽는 도중의 계산을 줄인다.
 
 # D) 층 수와 모델 크기 줄이기
 
@@ -104,7 +122,7 @@ Attention 은 토큰마다 입력의 다른 토큰을 살펴보는 계산이다.
 
 **문서를 읽는 동안 검색어를 보지 않게 만들면, 문서 쪽 계산을 저장해 두고 다시 쓸 수 있다.**
 
-- **MICE** 는 cross-encoder 안에서 없어도 되는 정보 흐름을 찾아 뺐다. 문서 토큰이 검색어를 보지 않게 막아도 품질이 거의 그대로였고, 계산량은 최대 2.5분의 1로 줄었다.
+- **MICE** 는 cross-encoder 안에서 없어도 되는 정보 흐름을 찾아 뺐다. 문서 토큰이 검색어를 보지 않게 막아도 품질이 거의 그대로였고, 계산량은 최대 2.5분의 1로 줄었다 \[[[Cross-Encoder 최적화 기법#^ref-mice|6]]\].
 - **KaLM-Reranker** 는 문서를 미리 읽어 저장하고, 검색어가 들어오면 저장한 값을 참조해 점수를 낸다. ([[KaLM-Reranker-V1 - Fast but Not Late Interaction for Compressed Document Reranking|KaLM-Reranker-V1]])
 
 대신 문서마다 저장 공간이 필요하고, 문서가 바뀌면 다시 계산해야 한다. 같은 문서가 자주 후보로 나오는 검색에 맞는다.
@@ -118,7 +136,7 @@ Attention 은 토큰마다 입력의 다른 토큰을 살펴보는 계산이다.
 
 **listwise 는 빨라지려고 쓰는 방법이 아니라, 계산을 더 써서 품질을 올리는 방법이다.** 앞의 모델로 계산하면 pointwise 의 약 7배가 든다. 입력이 길어 attention 의 비중이 87%까지 커지기 때문이다.
 
-그래서 listwise 에서는 sparse attention 이 효과를 낸다. jina-reranker-v3.5 는 가까운 1,024토큰만 보는 층 3개와 전체를 보는 층 2개를 번갈아 쌓았다. 이전 버전보다 짧은 문서에서 1.22배, 긴 문서에서 1.56배 빨라졌다.
+그래서 listwise 에서는 sparse attention 이 효과를 낸다. jina-reranker-v3.5 는 가까운 1,024토큰만 보는 층 3개와 전체를 보는 층 2개를 번갈아 쌓았다. 이전 버전보다 짧은 문서에서 1.22배, 긴 문서에서 1.56배 빨라졌다 \[[[Cross-Encoder 최적화 기법#^ref-jina|7]]\].
 
 # H) 검색 회사 사례
 
@@ -126,7 +144,7 @@ Attention 은 토큰마다 입력의 다른 토큰을 살펴보는 계산이다.
 
 ## H.1) Perplexity
 
-2026년 12월 글에서 다섯 단계 랭킹을 공개했다.
+2026년 12월 글에서 다섯 단계 랭킹을 공개했다 \[[[Cross-Encoder 최적화 기법#^ref-pplx26|8]]\].
 
 ```mermaid
 flowchart TD
@@ -142,20 +160,20 @@ flowchart TD
 ```
 
 - **작은 reranker 를 네 세대에 걸쳐 고쳤다.** 크기는 검색을 200ms 안에 끝내는 조건에 맞췄다. 1년 사이 관련도 점수(DCG)가 10% 올랐다.
-- **학습 신호를 서비스에서 얻는다.** 2025년 글에 따르면 답변을 만들 때 나오는 신호를 AI 평가와 사용자 반응에 결합해 embedding 과 랭킹 모델을 학습시킨다.
-- **관련도만 보지 않는다.** 출처의 신뢰도를 학습 목표에 넣어, 상위 10개에서 신뢰도 높은 문서를 72% 늘렸다.
+- **학습 신호를 서비스에서 얻는다.** 2025년 글에 따르면 답변을 만들 때 나오는 신호를 AI 평가와 사용자 반응에 결합해 embedding 과 랭킹 모델을 학습시킨다 \[[[Cross-Encoder 최적화 기법#^ref-pplx25|9]]\].
+- **관련도만 보지 않는다.** 출처의 신뢰도를 학습 목표에 넣어, 상위 10개에서 신뢰도 높은 문서를 72% 늘렸다 \[[[Cross-Encoder 최적화 기법#^ref-pplx26|8]]\].
 
 ## H.2) Exa
 
-Exa 가 공개한 글은 주로 embedding 모델을 다룬다. 3.0 과 3.1 의 품질 개선 요인으로 모두 새 embedding 모델을 꼽았다. 검색 과정에 reranker 도 있지만, 구조와 크기는 아래 글들에 나오지 않는다.
+Exa 가 공개한 글은 주로 embedding 모델을 다룬다. 3.0 \[[[Cross-Encoder 최적화 기법#^ref-exa30|10]]\] 과 3.1 \[[[Cross-Encoder 최적화 기법#^ref-exa31|11]]\] 의 품질 개선 요인으로 모두 새 embedding 모델을 꼽았다. 검색 과정에 reranker 도 있지만 \[[[Cross-Encoder 최적화 기법#^ref-exacompose|12]]\], 구조와 크기는 여기서 인용한 글들에 나오지 않는다.
 
-- **Dynamic Highlights** 는 검색된 문서를 모두 이어 붙여 한 번에 읽고, LLM 에 넘길 토큰을 고른다.
+- **Dynamic Highlights** 는 검색된 문서를 모두 이어 붙여 한 번에 읽고, LLM 에 넘길 토큰을 고른다 \[[[Cross-Encoder 최적화 기법#^ref-exahl|13]]\].
 - 문서끼리 비교하므로 좋은 문서에서 더 많이 가져오고 겹치는 내용은 뺀다.
 - 문서 순서가 아니라 토큰을 고른다는 점만 다르고, 여러 문서를 한 번에 읽는 방식은 listwise 와 같다.
 
 ## H.3) 공통된 방향
 
-**두 회사 모두 순서를 정하는 데서 멈추지 않고, LLM 이 읽을 분량까지 줄인다.** Perplexity 는 검색 결과 발췌문을 70% 줄였고, Exa 는 문서 전체를 넘길 때보다 토큰을 95% 줄였다고 밝혔다. 검색 결과를 읽는 쪽이 사람에서 LLM 으로 바뀌면서, 읽을 분량이 곧 비용이 됐기 때문이다.
+**두 회사 모두 순서를 정하는 데서 멈추지 않고, LLM 이 읽을 분량까지 줄인다.** Perplexity 는 검색 결과 발췌문을 70% 줄였고 \[[[Cross-Encoder 최적화 기법#^ref-pplx26|8]]\], Exa 는 문서 전체를 넘길 때보다 토큰을 95% 줄였다고 밝혔다 \[[[Cross-Encoder 최적화 기법#^ref-exahl|13]]\]. 검색 결과를 읽는 쪽이 사람에서 LLM 으로 바뀌면서, 읽을 분량이 곧 비용이 됐기 때문이다.
 
 # I) 상황별 선택
 
@@ -184,18 +202,22 @@ $$
 
 **LTC 의 처리 토큰 수**는 앞 7개 층이 510개, 뒤 21개 층이 204개를 처리하므로 $(7 \times 510 + 21 \times 204) / (28 \times 510) = 0.55$ 다.
 
-- 논문의 품질·처리량은 Qwen3-0.6B 로 TREC DL19 passage 를 채점한 결과다. 처리량은 초당 검색어 5.35개에서 6.69개로 늘었다.
-- pointwise 에서는 입력 전체를, listwise 에서는 문서 토큰만 합쳤다.
+- 논문의 품질·처리량은 Qwen3-0.6B 로 TREC DL19 passage 를 채점한 결과다 \[[[Cross-Encoder 최적화 기법#^ref-ltc|1]]\]. 처리량은 초당 검색어 5.35개에서 6.69개로 늘었다.
+- 논문은 pointwise 에서는 입력 전체를, listwise 에서는 문서 토큰만 합쳤다. bge-reranker 는 하나씩 채점하면서도 문서 토큰만 합친다.
 - 학습 없이 합친 실험은 원래 모델을 따로 학습해 기준값이 0.728 이다.
 
 # References
 
-- [Layer-wise Token Compression for Efficient Document Reranking (LTC, arXiv 2605.20683)](https://arxiv.org/abs/2605.20683)
-- [MICE: Minimal Interaction Cross-Encoders for efficient Re-ranking (arXiv 2602.16299)](https://arxiv.org/abs/2602.16299)
-- [jina-reranker-v3.5: An Efficient Listwise Reranker with Hybrid Attention and Self-Distillation (arXiv 2607.18152)](https://arxiv.org/abs/2607.18152)
-- [Perplexity: Introducing the improved Perplexity Search API (2026-12-21)](https://www.perplexity.ai/hub/blog/improving-perplexity-search-api)
-- [Perplexity: Architecting and Evaluating an AI-First Search API (2025-09-25)](https://www.perplexity.ai/hub/blog/architecting-and-evaluating-an-ai-first-search-api)
-- [Exa 3.0 (2026-10)](https://exa.ai/blog/exa-3)
-- [Exa 3.1 (2026-12)](https://exa.ai/blog/exa-3-1)
-- [Exa: Dynamic Highlights (2026-08)](https://exa.ai/blog/dynamic-highlights)
-- [Exa: Composing a Search Engine (2026-04-17)](https://exa.ai/blog/composing-a-search-engine)
+1. [Layer-wise Token Compression for Efficient Document Reranking](https://arxiv.org/abs/2605.20683) (LTC, arXiv 2605.20683) ^ref-ltc
+2. [PoWER-BERT: Accelerating BERT Inference via Progressive Word-vector Elimination](https://arxiv.org/abs/2001.08950) (arXiv 2001.08950) ^ref-power
+3. [Funnel-Transformer: Filtering out Sequential Redundancy for Efficient Language Processing](https://arxiv.org/abs/2006.03236) (arXiv 2006.03236) ^ref-funnel
+4. [Token Merging: Your ViT But Faster](https://arxiv.org/abs/2210.09461) (ToMe, arXiv 2210.09461) ^ref-tome
+5. [BAAI/bge-reranker-v2.5-gemma2-lightweight 모델 카드](https://huggingface.co/BAAI/bge-reranker-v2.5-gemma2-lightweight) (Hugging Face) ^ref-bge
+6. [MICE: Minimal Interaction Cross-Encoders for efficient Re-ranking](https://arxiv.org/abs/2602.16299) (arXiv 2602.16299) ^ref-mice
+7. [jina-reranker-v3.5: An Efficient Listwise Reranker with Hybrid Attention and Self-Distillation](https://arxiv.org/abs/2607.18152) (arXiv 2607.18152) ^ref-jina
+8. [Perplexity: Introducing the improved Perplexity Search API](https://www.perplexity.ai/hub/blog/improving-perplexity-search-api) (2026-12-21) ^ref-pplx26
+9. [Perplexity: Architecting and Evaluating an AI-First Search API](https://www.perplexity.ai/hub/blog/architecting-and-evaluating-an-ai-first-search-api) (2025-09-25) ^ref-pplx25
+10. [Exa 3.0](https://exa.ai/blog/exa-3) (2026-10) ^ref-exa30
+11. [Exa 3.1](https://exa.ai/blog/exa-3-1) (2026-12) ^ref-exa31
+12. [Exa: Composing a Search Engine](https://exa.ai/blog/composing-a-search-engine) (2026-04-17) ^ref-exacompose
+13. [Exa: Dynamic Highlights](https://exa.ai/blog/dynamic-highlights) (2026-08) ^ref-exahl
