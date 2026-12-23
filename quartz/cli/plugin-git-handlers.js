@@ -668,6 +668,14 @@ export async function handlePluginInstallUnified({
               const branchArg = ref ? ` --branch ${ref}` : ""
               await execAsync(`git clone --depth 1${branchArg} "${url}" "${pluginDir}"`)
 
+              // CI 플러그인 캐시가 만료되면 전부 새로 받는다. 그때 최신 커밋을 받으면
+              // patch-*.mjs 가 고칠 코드가 달라져 빌드가 멈춘다. lock 에 적힌 커밋을 받는다.
+              const locked = lockfile.plugins[name]
+              if (locked?.commit && locked.resolved === url && locked.ref === ref) {
+                await execAsync(`git fetch --depth 1 origin ${locked.commit}`, { cwd: pluginDir })
+                await execAsync("git checkout --detach FETCH_HEAD", { cwd: pluginDir })
+              }
+
               const { stdout } = await execAsync("git rev-parse HEAD", { cwd: pluginDir })
               const commit = stdout.trim()
               lockfile.plugins[name] = {
