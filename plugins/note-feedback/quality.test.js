@@ -10,13 +10,15 @@ const review = {
   insight: 2,
   standalone: true,
   problem: false,
-  reason: "검색어가 여러 번 나올 때 점수가 달라지는 이유",
+  reason: "검색어가 여러 번 나오면 점수가 어떻게 바뀔까?",
   evidence: ["여러 번 등장한 검색어", "어느 수준에서 포화된다."],
 }
 const note = (slug, up = 0, down = 0) => ({ slug, text, record: { review, up, down } })
 
 test("votes never promote an unassessed stub, unsupported reason or flawed answer", () => {
   for (const patch of [
+    { reason: "성능 저하 없이 모든 문제를 해결할까?" },
+    { reason: "전략과 결과를 체계적으로 서술함" },
     { problem: true },
     { standalone: false },
     { example: 0 },
@@ -70,4 +72,12 @@ test("new revisions discard both verdicts and votes, and only public notes are q
   assert.equal(queue([...items, { ...items[0], slug: "ml/z", record: { up: 1 } }])[0].slug, "ml/z")
   for (const s of ["index", "tags/rl", "resume/index", "ml/index", "private/test", "recent"])
     assert.equal(isNote(s, s + ".md"), false)
+})
+
+test("editing a reading tip cannot bypass evidence checks or transfer to revised text", () => {
+  const legacy = { ...review, reason: "일반화한 옛 설명" }
+  const id = "df40af513d582fb2a7d6"
+  assert.equal(rating(legacy, text, id).score, 6)
+  assert.equal(rating(legacy, text, "new"), undefined)
+  assert.equal(rating(legacy, "링크만 남은 글", id), undefined)
 })

@@ -10,7 +10,7 @@ const prompt = [
   "clarity는 낯선 용어와 원리를 처음부터 이해할 수 있는지, example은 예시나 코드, 실험에서 입력부터 결과까지 따라갈 수 있는지, insight는 적용 조건과 한계, 비교나 판단 근거를 설명하는지다.",
   "각 항목은 없음 0, 부분적 1, 구체적이고 충분함 2점이다. 길이, 화려한 형식, 인기도는 무시한다. 링크 모음과 제목만 나열한 글은 제외한다.",
   "evidence는 평가를 뒷받침하는 서로 다른 본문 구절 두 개를 각각 10~45자 그대로 발췌한다. 근거가 없으면 빈 배열로 둔다.",
-  "reason은 이 글을 읽고 이해할 구체적인 예시나 판단을 자연스러운 한국어 명사구 15~35자로 쓴다. 칭찬, 점수, 마크다운, 링크는 넣지 않는다.",
+  "reason은 본문 사례로 답할 수 있는 한국어 질문 하나를 15~35자로 쓴다. 예를 들면 ‘메모리보다 큰 파일을 어떻게 읽을까?’처럼 쓴다. 반드시 물음표로 끝낸다. 성능을 보장하거나 결과를 일반화하지 않는다. 칭찬, 점수, 마크다운, 링크는 넣지 않는다.",
 ].join("\n")
 const scale = { type: "integer", minimum: 0, maximum: 2 }
 const properties = {
@@ -35,7 +35,7 @@ async function judge({ title, text }) {
         systemInstruction: { parts: [{ text: prompt }] },
         contents: [{ role: "user", parts: [{ text: JSON.stringify({ title, body: text }) }] }],
         generationConfig: {
-          maxOutputTokens: 1600,
+          maxOutputTokens: 2400,
           responseMimeType: "application/json",
           responseJsonSchema: { type: "object", properties, required: Object.keys(properties) },
         },
@@ -45,6 +45,7 @@ async function judge({ title, text }) {
   if (!response.ok) throw Error("judge HTTP " + response.status)
   const data = await response.json()
   const raw = data.candidates?.[0]?.content?.parts?.findLast((p) => p.text && !p.thought)?.text
+  if (!raw) throw Error("empty result")
   const result = JSON.parse(raw)
   if (!Object.keys(properties).every((k) => k in result)) throw Error("incomplete rating")
   return rating(result, text) ? result : null
@@ -110,22 +111,32 @@ async function review() {
   if (!apiKey) return console.warn("::warning::No judge key. Using previous reviews.")
   let reviewed = 0,
     approved = 0
+  let failures = 0
+  const limit = Math.min(16, spent + 8)
   for (const note of queue(notes)) {
-    if (spent >= 16 || reviewed >= 8) break
+    if (spent >= limit) break
+    if (note.record.retryAfter > day) continue
     // A partial article is insufficient to pass judgement. Keep oversize notes for manual review.
     if (note.text.length > 32000) continue
+    if (reviewed || failures) await sleep(4200)
     spent++
     try {
       note.record.review = await judge(note)
       reviewed++
       if (note.record.review) approved++
-      await sleep(4200)
+      delete note.record.retryAfter
+      delete note.record.failures
     } catch (e) {
-      console.warn(
-        "::warning::Judge unavailable. Retrying on next build.",
-        e.message.startsWith("judge HTTP") ? e.message : "No valid result",
-      )
-      break
+      if (e.message.startsWith("judge HTTP")) {
+        console.warn("::warning::Judge unavailable.", e.message)
+        break
+      }
+      // A single malformed response must not block the queue. Never log response text.
+      failures++
+      note.record.failures = (note.record.failures ?? 0) + 1
+      note.record.retryAfter = day + Math.min(7, note.record.failures)
+      console.warn("::warning::Assessment deferred", note.id, e.name)
+      if (failures >= 3) break
     }
   }
   console.log({ model, reviewed, approved, spent })

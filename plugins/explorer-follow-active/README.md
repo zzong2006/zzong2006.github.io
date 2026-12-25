@@ -22,8 +22,9 @@ Other notes stay in title order. Traffic and link counts have no weight.
   The queue prioritizes positive feedback, then recent edits. The judge
   checks clarity, a concrete example and practical insight. Each gets 0–2.
   Admission requires at least 5/6, a self-contained explanation, no major
-  issue and two distinct passages found in the text. AI tips carry an AI
-  label. Empty notes and notes over 32,000 characters require manual review.
+  issue and two distinct passages found in the text. An AI label identifies automatic picks. A reading question can be
+  edited in `../note-feedback/quality.js` for a specific revision without
+  changing its score or bypassing the evidence checks. Empty notes and notes over 32,000 characters require manual review.
 - The feedback component sends a GoatCounter event only on confirmation.
   Its path contains a digest of the slug and published text plus up or down.
   A browser remembers its submission in localStorage. Readers on multiple
@@ -40,7 +41,7 @@ checks. Counts may be cached by GoatCounter. Unchanged evaluations and
 counts live in the Actions cache. Each run attempts up to eight new reviews,
 with a daily limit of 16 while the cache is available. Cache eviction causes
 the queue to restart. Increment the cache key version if the rubric changes.
-On API failure, existing results remain available. The basic Quartz build
+Malformed results retry after a delay of one to seven days. Three such failures or a service error stop the batch. On API failure, existing results remain available. The basic Quartz build
 works without secrets and uses only editorial picks.
 
 Run `node --test plugins/note-feedback/quality.test.js` for offline checks.
