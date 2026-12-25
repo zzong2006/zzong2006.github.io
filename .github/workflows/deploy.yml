@@ -5,6 +5,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    - cron: "32 19 * * *"
 
 permissions:
   contents: read
@@ -72,7 +74,7 @@ jobs:
         run: npm run patch-explorer
 
       - name: Validate note dates
-        run: node --test plugins/note-dates/index.test.js plugins/note-meta/index.test.js plugins/explorer-dates-index/index.test.js plugins/related-notes/snippet.test.js plugins/recent-updated-notes/components/index.test.js
+        run: node --test plugins/note-feedback/quality.test.js plugins/note-dates/index.test.js plugins/note-meta/index.test.js plugins/explorer-dates-index/index.test.js plugins/related-notes/snippet.test.js plugins/recent-updated-notes/components/index.test.js
 
       - name: Normalize Obsidian frontmatter
         run: npm run normalize-frontmatter
@@ -91,6 +93,28 @@ jobs:
           node scripts/test-practice-math.mjs
           node --test plugins/ml-practice/matching.test.js plugins/ml-practice/render.test.js
           node scripts/build-practice.mjs
+
+      # Only the public Quartz output is evaluated. Build checks and forks never get the key.
+      - name: Restore note assessments
+        uses: actions/cache/restore@v5
+        with:
+          path: .note-quality
+          key: note-quality-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: note-quality-v1-
+
+      - name: Rank published notes
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/note-quality.mjs
+
+      - name: Cache assessments for unchanged articles
+        uses: actions/cache/save@v5
+        if: hashFiles('.note-quality/reviews.json') != ''
+        with:
+          path: .note-quality
+          key: note-quality-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

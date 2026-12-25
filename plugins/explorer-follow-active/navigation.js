@@ -316,8 +316,13 @@ export function navigation(config, buildTree, tidy) {
       const box = node("span", "zn-text")
       box.append(text)
       if (kind === "file" && n.review) {
-        box.append(node("small", "zn-why", n.review.reason))
-        a.setAttribute("aria-label", a.getAttribute("aria-label") + " · " + n.review.reason)
+        const why = node("small", "zn-why", n.review.reason)
+        if (n.review.source === "ai") {
+          why.title = "AI가 본문에서 확인한 추천 이유 · 독자 평가 반영"
+          why.prepend(node("span", "zn-ai", "AI "))
+        }
+        box.append(why)
+        a.setAttribute("aria-label", a.getAttribute("aria-label") + " · " + why.textContent)
       }
       a.append(icon(kind), box)
       if (kind === "history") a.append(node("small", "", n.dir.name))
