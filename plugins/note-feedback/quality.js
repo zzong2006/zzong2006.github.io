@@ -2,19 +2,30 @@ import { isNote, revision } from "./version.js"
 
 const clean = (text) => text.replace(/\s+/gu, " ").trim()
 
+// Copy edits for reviewed revisions only. These cannot qualify a note or change its score.
+const questions = new Map([
+  ["7ce08b48a18e4eb8e6ad", "n을 키우면 왜 처음 보는 단어 조합이 늘어날까?"],
+  ["df40af513d582fb2a7d6", "수학을 가르친 뒤 코딩만 연습시키면 어떻게 될까?"],
+  ["f1ad7414760eabc37e1f", "32GB 메모리로 100GB 인덱스를 어떻게 읽을까?"],
+  ["0356d0f465a54ca998f0", "게시글 3천만 건을 분류할 때 비용을 어떻게 줄일까?"],
+])
+
 // Validate both new and cached decisions against the published text.
-export function rating(review, text) {
+export function rating(review, text, id) {
   if (!review || review.standalone !== true || review.problem !== false) return
   const scores = [review.clarity, review.example, review.insight]
   if (!scores.every((x) => x === 1 || x === 2)) return
   const score = scores.reduce((a, b) => a + b)
-  const { reason, evidence } = review
+  const { evidence } = review
+  const reason = questions.get(id) ?? review.reason
   if (
     score < 5 ||
     typeof reason !== "string" ||
     !/[가-힣]/u.test(reason) ||
     reason.length < 8 ||
-    reason.length > 52 ||
+    reason.length > 42 ||
+    !reason.endsWith("?") ||
+    /저하 없이|항상 |무조건|보장하는|완벽/.test(reason) ||
     /[<>\n\r]|https?:/i.test(reason)
   )
     return
@@ -54,10 +65,10 @@ export function candidates(pages, meta, cache) {
 // never qualify an article on its own, regardless of the number of votes.
 export function recommend(notes) {
   const ranked = []
-  for (const { slug, text, manual, record } of notes) {
+  for (const { slug, text, manual, record, id } of notes) {
     const { up = 0, down = 0 } = record
     if (down >= 3 && down >= 2 * up) continue
-    const base = manual ? { reason: manual.reason, score: 6 } : rating(record.review, text)
+    const base = manual ? { reason: manual.reason, score: 6 } : rating(record.review, text, id)
     if (!base) continue
     const adjustment = (up - down) / (up + down + 6)
     ranked.push({

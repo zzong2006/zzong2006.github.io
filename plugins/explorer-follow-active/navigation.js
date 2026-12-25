@@ -318,7 +318,7 @@ export function navigation(config, buildTree, tidy) {
       if (kind === "file" && n.review) {
         const why = node("small", "zn-why", n.review.reason)
         if (n.review.source === "ai") {
-          why.title = "AI가 본문에서 확인한 추천 이유 · 독자 평가 반영"
+          why.title = "AI 본문 평가와 독자 반응을 반영한 추천"
           why.prepend(node("span", "zn-ai", "AI "))
         }
         box.append(why)
