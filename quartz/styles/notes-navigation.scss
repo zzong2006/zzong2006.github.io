@@ -468,13 +468,20 @@ html:has(.zn-ready) {
       color: var(--accent);
       font-weight: 700;
     }
-    .zn-row[aria-current]:after {
+    .zn-row[aria-current="page"]::after {
       content: "";
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
       flex: none;
+    }
+    .zn-row[aria-current="location"]::after {
+      content: "읽는 중";
+      flex: none;
+      margin-left: auto;
+      font-size: 12px;
+      white-space: nowrap;
     }
     .zn-row[aria-current] svg,
     .zn-ancestor,
@@ -528,6 +535,10 @@ html:has(.zn-ready) {
     .zn-quick {
       display: none;
     }
+  }
+  &[data-drawer="toc"] .zn-sheet .zn-row {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   &:is([data-drawer="history"], [data-drawer="toc"]) {
     .zn-list,
