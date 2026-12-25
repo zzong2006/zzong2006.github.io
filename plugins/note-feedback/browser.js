@@ -1,7 +1,7 @@
 // The explorer swaps pages without reloading the script.
 export function feedback() {
   const sent = new Map()
-  const pending = new Set()
+  const pending = new Map()
   function read(key) {
     try {
       return localStorage.getItem(key) || sent.get(key)
@@ -9,25 +9,22 @@ export function feedback() {
       return sent.get(key)
     }
   }
-  function render(row, selection = "", error = false) {
+  function render(row, error = false) {
     const key = row.dataset.feedback
     const vote = read(key)
-    const busy = pending.has(key)
+    const sending = pending.get(key)
     const status = row.querySelector("[role=status]")
     for (const button of row.querySelectorAll("[data-vote]")) {
-      button.disabled = Boolean(busy || vote)
-      button.setAttribute("aria-pressed", String(button.dataset.vote === (vote || selection)))
+      button.disabled = Boolean(sending || vote)
+      button.setAttribute("aria-pressed", String(button.dataset.vote === (vote || sending)))
     }
-    row.querySelector("[data-send]").hidden = Boolean(!selection || vote || busy)
     status.textContent = vote
       ? "의견 감사합니다."
-      : busy
+      : sending
         ? "보내는 중…"
         : error
           ? "전송하지 못했어요. 네트워크나 차단 설정을 확인한 뒤 다시 시도해 주세요."
-          : selection
-            ? "보내기 전까지 선택을 바꿀 수 있어요."
-            : ""
+          : ""
   }
   function refresh() {
     document.querySelectorAll("[data-feedback]").forEach((row) => render(row))
@@ -38,18 +35,13 @@ export function feedback() {
     if (e.key?.startsWith("note-v1-")) refresh()
   })
   document.addEventListener("click", (e) => {
-    const button = e.target.closest?.("[data-feedback] button")
+    const button = e.target.closest?.("[data-feedback] button[data-vote]")
     if (!button) return
     const row = button.closest("[data-feedback]")
     const key = row.dataset.feedback
     if (read(key) || pending.has(key)) return render(row)
-    const choice = row.querySelector('[aria-pressed="true"]')?.dataset.vote
-    if (button.dataset.vote) {
-      render(row, choice === button.dataset.vote ? "" : button.dataset.vote)
-      return
-    }
-    if (!choice || !button.hasAttribute("data-send")) return
-    pending.add(key)
+    const choice = button.dataset.vote
+    pending.set(key, choice)
     render(row)
     const pixel = new Image()
     const url = new URL(row.dataset.endpoint)
@@ -71,7 +63,7 @@ export function feedback() {
         } catch {}
       }
       for (const current of document.querySelectorAll("[data-feedback]")) {
-        if (current.dataset.feedback === key) render(current, choice, !ok)
+        if (current.dataset.feedback === key) render(current, !ok)
       }
     }
     const timer = setTimeout(() => finish(false), 12000)
