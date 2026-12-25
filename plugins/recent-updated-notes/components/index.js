@@ -356,7 +356,7 @@ ${RECENT_FILTERS.map(
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 0.75rem;
-  color: var(--gray);
+  color: var(--muted, var(--darkgray));
   font-size: 0.875rem;
 }
 
