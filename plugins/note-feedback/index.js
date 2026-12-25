@@ -1,4 +1,5 @@
 import { h } from "preact"
+import { voteEvent } from "./votes.js"
 import { feedback } from "./browser.js"
 import { isNote, revision } from "./version.js"
 import metadata from "./package.json" with { type: "json" }
@@ -51,13 +52,14 @@ export const NoteFeedback = () => {
       h("small", { role: "status", "aria-live": "polite" }),
     )
   }
-  Component.afterDOMLoaded = "(" + feedback + ")()"
+  Component.afterDOMLoaded = "(" + feedback + ")(" + voteEvent + ")"
   Component.css = `
 .note-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1rem; margin:2.2rem 0 1.5rem; padding:1rem 0; border-block:1px solid var(--lightgray); color:var(--darkgray); font-size:.94rem }
 .note-feedback > span { font-weight:550 }
 .note-feedback div { display:flex; flex-wrap:wrap; gap:.45rem }
 .note-feedback button { display:inline-flex; align-items:center; gap:.35rem; font:inherit; font-size:.9rem; color:inherit; cursor:pointer; padding:.45rem .75rem; min-height:40px; border:1px solid var(--lightgray); border-radius:.65rem; background:transparent }
-.note-feedback button[aria-pressed=true], .note-feedback button:hover:not(:disabled) { color:var(--secondary); background:var(--highlight); border-color:var(--secondary) }
+.note-feedback button:hover:not(:disabled) { color:var(--secondary); border-color:var(--secondary) }
+.note-feedback button[aria-pressed=true] { color:var(--secondary); background:var(--highlight); border-color:var(--secondary) }
 .note-feedback button:focus-visible { outline:2px solid var(--secondary); outline-offset:2px }
 .note-feedback button:disabled { cursor:default }
 .note-feedback button[aria-pressed=false]:disabled { opacity:.55 }
