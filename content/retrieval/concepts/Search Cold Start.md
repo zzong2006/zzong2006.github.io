@@ -15,7 +15,7 @@ aliases: [검색 콜드 스타트, 신규 상품 콜드 스타트, 롱테일 쿼
 
 A는 검색 결과에 2,000번 노출됐고, 그중 100번은 사용자가 클릭했다. 클릭 수를 노출 수로 나누면 클릭률(CTR)은 5%다. B는 아직 한 번도 노출되지 않았다.
 
-**B의 클릭률은 아직 계산할 수 없다.** 분모인 노출 수가 0이기 때문이다. 이때 B의 클릭률을 0%로 기록하면, 한 번도 보여 주지 않은 상품과 수백 번 보여 줬는데도 아무도 클릭하지 않은 상품을 구분할 수 없다.
+**B의 클릭률은 아직 계산할 수 없다.** 분모인 노출 수가 0이기 때문이다. 이때 B의 클릭률을 0%로 기록하면, 그 값만으로는 한 번도 보여 주지 않은 상품과 수백 번 보여 줬는데도 아무도 클릭하지 않은 상품을 구분할 수 없다.
 
 # A) 처음 들어온 검색어와 새로 등록한 상품
 
@@ -122,7 +122,9 @@ LLM에 같은 뜻의 검색어를 여러 개 제안해 달라고 할 수도 있�
 
 **노출 수가 늘어날수록 추정 클릭률은 그 상품에서 실제로 관측한 클릭률에 가까워진다.** 예를 들어 나중에 B가 1,000번 노출돼 80번 클릭됐다면 추정 클릭률은 7.6%다. 카테고리 평균 4%보다 B의 관측 클릭률 8%에 훨씬 가깝다.
 
-이런 차이를 구분할 수 있도록 랭커에 추정 클릭률과 실제 노출 수를 함께 입력한다. 등록 후 경과일까지 알려 주면 오늘 등록돼 세 번 노출된 상품과 1년 동안 세 번밖에 노출되지 않은 상품도 구분할 수 있다.
+그래서 랭커에 추정 클릭률과 실제 노출 수를 함께 넣을 수 있다. 등록 후 경과일까지 알려 주면 오늘 등록돼 세 번 노출된 상품과 1년 동안 세 번밖에 노출되지 않은 상품도 구분할 수 있다.
+
+그렇다면 신상품마다 똑같이 4%에서 시작해야 할까? [마이크로소프트의 검색 광고 연구](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/predictingclicks.pdf)에서는 새 광고마다 초기 클릭률을 따로 예측했다. 같은 키워드에 입찰한 다른 광고의 클릭률과 새 광고의 제목, 문구 등을 [[logistic regression|로지스틱 회귀]] 모델에 넣었다. 연구진은 이렇게 예측한 값을 사전값으로 두고, 광고가 노출될 때마다 앞에서처럼 실제 클릭 수와 노출 수를 더하면 추정 오차가 어떻게 달라지는지 분석했다.
 
 ## C.3) 비교 대상과 노출 위치
 
@@ -222,7 +224,7 @@ B의 파란색 곡선은 C의 주황색 곡선보다 왼쪽에 치우쳐 있지�
 
 # F) 방금 올라온 중고 매물의 검색 순위
 
-중고거래 앱에 넥밴드 선풍기를 18,000원에 내놨다고 하자. 제목은 ‘넥밴드 선풍기 한 번 썼어요’다. 10분 뒤 누군가 `넥밴드 선풍기`를 검색했다. 아직 이 매물을 클릭한 사람은 없다.
+중고거래 앱에 넥밴드 선풍기를 18,000원에 내놨다고 하자. 제목은 ‘넥밴드 선풍기 한 번 썼어요’다. 10분 뒤 누군가 `넥밴드 선풍기`를 검색했다. 이 매물이 검색 결과에 나온다면 이번이 첫 노출이다.
 
 쇼핑몰에서는 선풍기가 한 대 팔려도 재고가 남아 있으면 다음 손님에게 같은 상품을 보여 줄 수 있다. 중고거래에서는 한 대가 팔리면 거래가 끝난다. 클릭률을 추정할 만큼 기록이 쌓이기도 전에 매물이 팔릴 수 있다.
 
@@ -244,7 +246,7 @@ B의 파란색 곡선은 C의 주황색 곡선보다 왼쪽에 치우쳐 있지�
 
 ```mermaid
 flowchart TD
-    H["과거 검색어와 노출된 매물"] --> I["검색어 · 매물 제목<br/>가격 · 등록 후 경과 시간"]
+    H["과거 검색어와 노출된 매물"] --> I["검색어 · 매물 제목 · 가격<br/>등록 후 경과 시간 · 과거 CTR 등"]
     H --> L["검색 이후의 행동<br/>클릭 · 좋아요 · 구매"]
     I -->|입력| T["검색 랭커 학습"]
     L -->|학습 라벨| T
@@ -268,7 +270,7 @@ flowchart TD
 
 **오늘 등록한 선풍기의 순위 정하기**
 
-지금 검색한 사람은 아직 새 매물을 클릭하지 않았다. 그래도 검색어와 제목, 가격, 등록 후 경과 시간은 알 수 있다. 메루카리가 공개한 입력 항목 중 일부를 앞의 가상 매물에 적용해 보자.
+등록한 지 10분 된 중고 선풍기가 검색 결과에 처음 나올 차례다. 메루카리가 공개한 입력 항목을 이 매물에 적용하면 어디까지 채울 수 있을까?
 
 | 모델 입력 | 선풍기 예시 |
 | --- | --- |
@@ -276,20 +278,65 @@ flowchart TD
 | 제목 벡터 | `넥밴드 선풍기 한 번 썼어요`의 단어 벡터 평균 |
 | 등록 가격 | 18,000원 |
 | 등록 후 경과 시간 | 10분 |
+| 매물의 과거 클릭률 | 노출이 없어 계산 불가 |
 
 검색어와 제목은 각각 단어로 나눠 단어별 벡터를 구하고 평균을 낸다. 가격과 경과 시간처럼 값의 범위가 넓은 항목에는 `log1p`를 적용한다. 값에 1을 더한 뒤 로그를 취해 일부 큰 값이 학습에 미치는 영향을 줄인다.
 
 지난달에 팔린 매물과 오늘 올라온 매물은 ID가 달라도 제목에 ‘넥밴드’와 ‘선풍기’가 들어 있다면 같은 단어 벡터를 쓴다. **랭커는 과거에 어떤 검색어와 제목, 가격의 조합이 구매로 이어졌는지 학습하고, 그 결과를 새 매물에도 적용한다.**
 
-가령 방금 등록한 18,000원짜리 선풍기가 0.8점, 어제 등록한 다른 선풍기가 0.6점을 받았다면 새 매물을 먼저 보여 준다. 두 점수는 정렬 방식을 설명하기 위해 임의로 정한 값이다. 0.8점이 구매 확률 80%를 뜻하지는 않는다.
+마지막 항목인 클릭률은 어떻게 구할까? 메루카리는 매물별 클릭률과 전체 노출 중 각 매물이 차지하는 비율을 매일 집계해 Redis에 저장하고, 검색할 때 랭커에 넣었다. **한 번도 노출되지 않은 매물의 클릭률 자리에 어떤 값을 넣었는지는 메루카리의 2023년 글에 나와 있지 않다.**
 
-메루카리는 여기에 매물별 클릭률과 전체 노출 중 해당 매물이 차지하는 비율도 입력했다. 노출이 전혀 없을 때 클릭률을 어떻게 처리했는지는 공개 글에 나와 있지 않다.
+## F.3) 첫 노출 전에는 클릭률 자리에 어떤 값을 넣을까
 
-## F.3) 시세와 판매자 이력을 모델에 넣는다면
+[아마존 검색팀의 2020년 연구](https://assets.amazon.science/55/9d/68fe373d4379878073d66611141b/treating-cold-start-in-product-search-by-priors.pdf)에서는 **신상품의 클릭률을 예측하는 모델을 랭커 앞에 하나 더 뒀다.**
+
+새 책이 한 권 나왔다고 하자. 이 책의 클릭 기록은 없어도 저자가 누구인지는 안다. 그 저자의 이전 책들이 검색 결과에서 얼마나 자주 클릭됐는지도 참고할 수 있다.
+
+아마존은 도서, 음악, 영상 등 약 300만 개 상품의 기록으로 [[Gradient Boosting Machine|그래디언트 부스팅 트리]]를 학습했다. 상품 속성과 브랜드별 누적 클릭 수 등을 입력하고, 각 상품에서 실제로 관측한 클릭률을 학습 목표로 삼았다. 구매율과 콘텐츠 소비율도 같은 방식으로 예측했다.
+
+새 책을 검색 결과에 처음 내보낼 때는 이 모델이 예측한 클릭률을 랭커에 넣었다. 일정 기간이 지나 기록이 쌓이면 실제로 집계한 값으로 교체했다. 랭커는 두 경우 모두 같은 입력 항목을 읽는다.
+
+**같은 선풍기도 검색어에 따라 초기 클릭률이 다르다**
+
+중고 선풍기 예시로 돌아가 보자. `넥밴드 선풍기`를 검색한 사람과 `휴대용 선풍기`를 검색한 사람이 이 매물을 클릭할 확률은 다를 수 있다. 휴대용 선풍기 중에는 손에 들고 쓰는 제품도 있기 때문이다.
+
+[아마존의 2022년 후속 연구](https://cdn.amazon.science/b5/2f/a9d9581d4f8eab473a4ab4a8ad35/addressing-cold-start-in-product-search-via-empirical-bayes.pdf)에서는 **검색어와 상품의 조합마다 초기 클릭률과 가상 노출 수를 함께 추정했다.** 앞에서는 휴대용 선풍기라면 모두 4%와 100번에서 시작했다. 이번에는 과거에 어떤 검색어로 어떤 상품이 몇 번 노출되고 클릭됐는지 학습한 모델이 두 값을 정한다. 가상 노출 수가 클수록 실제 클릭이 들어와도 추정치가 천천히 바뀐다.
+
+가령 18,000원짜리 중고 선풍기에 대해 모델이 다음과 같이 예측했다고 하자. 계산을 보여 주기 위해 임의로 정한 숫자다.
+
+| 검색어 | 초기 CTR | 가상 클릭/노출 |
+| --- | ---: | ---: |
+| 넥밴드 선풍기 | 6% | 6/100 |
+| 휴대용 선풍기 | 2% | 1/50 |
+
+이제 `넥밴드 선풍기`로만 이 매물을 20번 보여 줬는데 아무도 클릭하지 않았다고 하자. 처음 정한 사전값은 그대로 두고 검색어별로 노출과 클릭을 반영해 보자.
+
+- **넥밴드 선풍기**로 검색하면 가상 노출 100번에 실제 노출 20번을 더한다. 클릭은 가상 클릭 6번뿐이므로 랭커에 넣을 값은 6 ÷ 120, 즉 **5%로 내려간다.**
+- **휴대용 선풍기**로는 아직 한 번도 보여 주지 않았다. 가상 클릭 1번을 가상 노출 50번으로 나눈 **2%를 그대로 쓴다.**
+
+두 검색어 모두 실제 클릭은 0번이다. 하지만 이 매물을 보여 줬는데도 클릭하지 않았다는 정보는 `넥밴드 선풍기` 쪽에만 있다.
+
+## F.4) 초기 클릭률을 너무 높게 잡았다면
+
+`넥밴드 선풍기`로 이 매물을 80번 더 보여 줬는데 여전히 클릭이 없다고 하자. 실제 노출이 총 100번이므로 추정 클릭률은 6 ÷ 200, 즉 3%가 된다. 그런데 클릭 기록을 하루에 한 번만 반영한다면 다음 갱신 때까지 랭커는 계속 6%를 쓴다. 한 대만 파는 중고 매물이라면 그사이에 거래가 끝날 수도 있다.
+
+아마존 연구진은 실제 상품 검색에서 두 차례 A/B 테스트를 진행했다. 첫 실험에서는 24시간마다 사용자 반응을 반영했다. 신상품 노출은 거의 두 배로 늘었지만, 전체 상품의 구매 건수는 0.5% 줄었다.
+
+두 번째 실험에서는 갱신 주기를 2시간으로 줄였다. 초기값을 예측하는 모델도 개선하고, 클릭이나 장바구니 담기, 구매가 기대에 크게 못 미치는 검색어와 상품 조합은 추가 노출을 일찍 중단했다.
+
+| 대조군 대비 변화 | 1차 실험 | 2차 실험 |
+| --- | ---: | ---: |
+| 신상품 노출 | +97.42% | +13.53% |
+| 신상품 구매 | +38.84% | +11.14% |
+| 전체 상품 구매 | −0.50% | +0.08% |
+
+두 번째 실험은 4주 동안 약 5천만 건의 검색을 대상으로 진행했다. 신상품 구매는 통계적으로 유의하게 늘었다. 전체 구매의 0.08% 증가는 통계적으로 유의하지 않았다. 여러 조건을 함께 바꿨기 때문에 갱신 주기를 줄인 효과만 따로 알 수는 없다.
+
+## F.5) 시세와 판매자 이력을 모델에 넣는다면
 
 같은 18,000원이라도 시세가 20,000원인 선풍기라면 저렴한 편이고, 시세가 10,000원인 선풍기라면 비싼 편이다. 이 차이를 랭커에 알려 주고 싶다면 어떤 값을 입력하면 될까?
 
-다음은 **선풍기 예시를 위해 설계한 가상의 입력값**이다. 메루카리가 실제로 이 항목들을 썼는지는 공개 글에서 확인할 수 없다.
+중고 선풍기의 첫 노출 때도 알 수 있는 정보로 다음 세 가지 입력값을 만들어 보자. **아래 값은 선풍기 예시를 위해 임의로 정했다.**
 
 - **시세 대비 가격**은 등록가를 중고 시세로 나눠 구한다. 같은 모델 중 상태가 비슷한 매물의 최근 30일 거래가 중앙값이 20,000원이라면, 18,000원을 20,000원으로 나눈 값은 0.9다. 시세보다 10% 싸다는 뜻이다.
 - **판매자 응답률**은 하루 안에 답한 문의의 비율로 정해 보자. 이전 매물에서 받은 문의 20건 중 18건에 하루 안에 답했다면 응답률은 90%다. 문의를 한 건만 받고 답한 판매자도 응답률은 100%가 되므로 문의 수도 함께 넣는다.
@@ -367,7 +414,7 @@ $$
 
 기존 상품 위주로 학습한 랭커는 클릭률과 판매량에 지나치게 의존할 수 있다. 이런 랭커는 클릭이나 구매 기록이 없는 신상품의 순위를 정하기 어렵다.
 
-클릭이나 구매 기록으로 상품 ID별 벡터를 학습한다면, 새 상품은 벡터를 학습할 기록이 부족하다([[hash-based embedding]]). 상품명과 사진으로는 등록 직후에도 [[Contents based recommendation|상품을 나타내는 벡터]]를 만들 수 있다. 광고 문구와 검색어, 광고주 정보로 새 광고의 클릭률을 예측한 연구도 있다(Richardson 외, 2007).
+클릭이나 구매 기록으로 상품 ID별 벡터를 학습한다면, 새 상품은 벡터를 학습할 기록이 부족하다([[hash-based embedding]]). 상품명과 사진으로는 등록 직후에도 [[Contents based recommendation|상품을 나타내는 벡터]]를 만들 수 있다.
 
 기존 상품의 학습 데이터 중 일부에서 클릭률과 판매량을 가리면 랭커는 상품명, 사진, 가격만으로도 클릭률을 예측하는 법을 배운다. 이때 ‘기록 없음’을 별도로 표시하면 실제로 클릭률이 0%인 상품과 구분할 수 있다.
 
@@ -393,10 +440,12 @@ $$
 - Maksims Volkovs, Guangwei Yu, Tomi Poutanen, [DropoutNet: Addressing Cold Start in Recommender Systems](https://papers.nips.cc/paper/2017/file/dbd22ba3bd0df8f385bdac3e9f8be207-Paper.pdf), NeurIPS 2017.
 - Lihong Li et al., [A Contextual-Bandit Approach to Personalized News Article Recommendation](https://arxiv.org/abs/1003.0146), WWW 2010.
 - Olivier Chapelle, Lihong Li, [An Empirical Evaluation of Thompson Sampling](https://papers.nips.cc/paper/2011/hash/e53a0a2978c28872a4505bdb51db06dc-Abstract.html), NIPS 2011.
-- Matthew Richardson, Ewa Dominowska, Robert Ragno, [Predicting Clicks: Estimating the Click-Through Rate for New Ads](https://www.microsoft.com/en-us/research/?p=150860), WWW 2007.
+- Matthew Richardson, Ewa Dominowska, Robert Ragno, [Predicting Clicks: Estimating the Click-Through Rate for New Ads](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/predictingclicks.pdf), WWW 2007.
 - Qijie Shen et al., [AliBoost: Ecological Boosting Framework in Alibaba Platform](https://arxiv.org/abs/2506.00954), KDD 2025.
 - Wenjun Peng et al., [Large Language Model based Long-tail Query Rewriting in Taobao Search](https://arxiv.org/abs/2311.03758), WWW 2024 Companion.
 - Mihajlo Grbovic, Haibin Cheng, [Real-time Personalization using Embeddings for Search Ranking at Airbnb](https://dl.acm.org/doi/10.1145/3219819.3219885), KDD 2018.
 - Mihajlo Grbovic, [Listing Embeddings in Search Ranking](https://medium.com/airbnb-engineering/listing-embeddings-for-similar-listing-recommendations-and-real-time-personalization-in-search-601172f7603e), Airbnb, 2018.
 - Chung An (Andy) Chen, [Fine-Tuned CLIP: Better Listing Experience and 80% More Budget-Friendly](https://engineering.mercari.com/en/blog/entry/20231223-fine-tuned-clip-better-listing-experience-and-80-more-budget-friendly/), Mercari Engineering, 2023.
 - Alexander Zagniotov, Richard Calland, [The Journey to Machine-Learned Re-ranking](https://engineering.mercari.com/en/blog/entry/20230101-the-journey-to-machine-learned-re-ranking/), Mercari Engineering, 2023.
+- Parth Gupta et al., [Treating Cold Start in Product Search by Priors](https://assets.amazon.science/55/9d/68fe373d4379878073d66611141b/treating-cold-start-in-product-search-by-priors.pdf), WWW 2020 Companion.
+- Cuize Han et al., [Addressing Cold Start in Product Search via Empirical Bayes](https://cdn.amazon.science/b5/2f/a9d9581d4f8eab473a4ab4a8ad35/addressing-cold-start-in-product-search-via-empirical-bayes.pdf), CIKM 2022.
