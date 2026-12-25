@@ -9,12 +9,10 @@
   "quartz": {
     "name": "explorer-follow-active",
     "displayName": "Explorer Follow Active",
-    "description": "Keeps the explorer focused on the current note, sorted by name with pinned notes.",
+    "description": "Folder navigation, reading history and linked notes.",
     "version": "1.0.0",
     "category": "transformer",
     "defaultEnabled": true,
-    "defaultOptions": {
-      "datesPath": ""
-    }
+    "defaultOptions": {}
   }
 }

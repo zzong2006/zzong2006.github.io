@@ -1,36 +1,24 @@
-# Explorer labels and current page
+# Note navigation
 
-The explorer uses the first nonempty `aliases` entry shorter than `title`.
-If none exists, it keeps the original title. The singular `alias` key is also
-supported. Folder names, article titles, and URLs are unchanged.
+The local transformer renders one folder at a time using the public
+`explorerIndex.json` and `explorerDates.json`. The stock tree is disabled.
+Folder buttons browse without leaving the article. The current folder title
+links to its full listing. The target button returns to the article's folder.
 
-```yaml
-title: Group Sequence Policy Optimization
-aliases:
-  - GSPO
-  - Group Sequence Policy Optimization
-```
+Recent note slugs (up to 30) and the collapsed state stay in sessionStorage
+for this tab. Scroll offsets are held in memory during Quartz navigation.
+The explorer does not send reading history to a server.
 
-This displays **GSPO** in the explorer, with the full title available on hover
-and to screen readers. Edit aliases in the source vault before syncing content.
+## 먼저 읽기
 
-The current page (a note or a folder) has a bold label in the accent color, a
-short accent mark on the tree guide line, and `aria-current="page"`. On every
-page the explorer shows the whole tree, opens only the folders on the way to
-the current page, closes the rest, and scrolls the current row into view. The
-home page leaves the folders as the reader left them.
+Review the article in context before adding it to
+`../explorer-dates-index/reading-list.js`. Check the explanation against a
+worked example, look for a limitation or a decision the reader can apply,
+and write a specific reason for opening the note. For two related tutorials,
+put the prerequisite first. Leave a folder empty when unsure.
 
-Inside each folder, up to five notes that many other notes link to are pinned
-at the top with a pin marker, most-linked first, with a small gap before the
-rest. `explorer-dates-index` picks them at build time (`pinsPerFolder`,
-default 5; `pinMinBacklinks`, default 3). It counts distinct linking notes,
-ignoring self links and links from folder pages. Notes directly under the root
-are not pinned. Hovering a pinned note shows how many notes link to it.
-
-Below the pins, folders come first, then everything is sorted by its explorer
-label.
-
-Top-level folders are grouped by topic and shown under Korean names, in the
-order set in `../shared/folder-names.js`. A folder missing there keeps its own name
-and goes under the last group (기타). Folders and notes are not renamed; only
-the explorer's labels and order change.
+The emitter checks that the public note still contains the reviewed examples.
+If the text changes, review the note again before updating the evidence.
+Evidence strings only invalidate a prior choice. Matching them cannot promote
+any other note. Each folder shows at most two reviewed notes, then the
+remaining items by name. There are no votes, traffic or backlink scores.
