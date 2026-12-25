@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Kafka Replication"
 tags: kafka 
 aliases: []

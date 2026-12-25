@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Generate Image from AI"
 aliases: []
 tags: []

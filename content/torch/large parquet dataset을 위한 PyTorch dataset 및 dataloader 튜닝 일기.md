@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "large parquet dataset을 위한 PyTorch dataset 및 dataloader 튜닝 일기"
 tags:
   - tech_blog

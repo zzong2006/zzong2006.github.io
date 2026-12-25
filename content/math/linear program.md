@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Linear Program"
 aliases: ["linear programming"]
 tags:
