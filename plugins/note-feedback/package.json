@@ -1,0 +1,32 @@
+{
+  "name": "note-feedback",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./components": "./index.js"
+  },
+  "scripts": {
+    "build": "node -e \"\""
+  },
+  "quartz": {
+    "name": "note-feedback",
+    "displayName": "Note feedback",
+    "description": "Collect one helpfulness vote for the published version of a note.",
+    "version": "1.0.0",
+    "category": "component",
+    "defaultEnabled": false,
+    "defaultOptions": {},
+    "components": {
+      "NoteFeedback": {
+        "name": "NoteFeedback",
+        "displayName": "Note feedback",
+        "description": "Collect one helpfulness vote for the published version of a note.",
+        "version": "1.0.0",
+        "defaultPosition": "afterBody",
+        "defaultPriority": 1
+      }
+    }
+  }
+}

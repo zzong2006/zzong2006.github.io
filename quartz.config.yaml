@@ -196,6 +196,11 @@ plugins:
     layout:
       position: right
       priority: 50
+  - source: ./plugins/note-feedback
+    enabled: true
+    layout:
+      position: afterBody
+      priority: 1
   - source: ./plugins/linked-mentions
     enabled: true
     options:
