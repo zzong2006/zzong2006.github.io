@@ -76,7 +76,6 @@ export function navigation(config, buildTree, tidy) {
     toc: "M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13",
     close: "M5 5l14 14M19 5 5 19",
     target: "M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0M12 1v5m0 12v5M1 12h5m12 0h5M12 11v2",
-    bend: "M5 5v9h14m-5-5 5 5-5 5",
     link: "M5 19 19 5M6 5h13v13",
   }
   function icon(key) {
@@ -178,7 +177,6 @@ export function navigation(config, buildTree, tidy) {
     if (!root || !title || query(".zn-nav", left)) return
     const serial = ++version
     const slug = document.body.dataset.slug
-    const right = query("#quartz-body > .sidebar.right")
     const section = node("nav", "zn-nav")
     section.setAttribute("aria-label", "노트 탐색기")
     const top = node("div", "zn-top")
@@ -190,26 +188,49 @@ export function navigation(config, buildTree, tidy) {
     const historyBox = node("div", "zn-recent")
     const sheet = node("div", "zn-sheet")
     const sheetTitle = node("div", "zn-sheet-title")
-    const related = node("div", "zn-links")
     const search = query(".search-button", left)
-    const toc = [...document.querySelectorAll(".sidebar.right .toc-content a[data-for]")]
+    const tocList = query(".sidebar.right .toc-content")
+    const toc = Array.from(tocList?.querySelectorAll("a[data-for]") ?? [])
     const headings = toc.map((a) => document.getElementById(a.dataset.for))
     let frame = 0,
-      selected
+      selected = -1
+    function showCurrent(container, link) {
+      if (!link) return
+      query('[aria-current="location"]', container)?.removeAttribute("aria-current")
+      link.setAttribute("aria-current", "location")
+      if (!container.clientHeight || container.scrollHeight <= container.clientHeight) return
+
+      // Keep the current heading clear of the faded edge. Only scroll the TOC, never the page.
+      const box = container.getBoundingClientRect()
+      const item = link.getBoundingClientRect()
+      const gap = Math.min(52, box.height / 5)
+      if (item.top < box.top + gap || item.bottom > box.bottom - gap)
+        container.scrollTop += item.top - box.top - Math.max(0, (box.height - item.height) / 2)
+    }
     function highlight() {
       frame = 0
-      const index = headings.findLastIndex((h) => h && h.getBoundingClientRect().top <= 100)
-      const link = toc[Math.max(0, index)]
-      if (selected === link) return
-      selected?.removeAttribute("aria-current")
-      selected = link
-      selected?.setAttribute("aria-current", "location")
+      const index = Math.max(
+        0,
+        headings.findLastIndex((h) => h && h.getBoundingClientRect().top <= 100),
+      )
+      if (selected === index) return
+      selected = index
+      showCurrent(tocList, toc[index])
+      if (mode === "toc") showCurrent(sheet, sheet.children[index])
     }
     function track() {
       if (!frame) frame = requestAnimationFrame(highlight)
     }
+    // A folded or hidden TOC may have missed a section change. Recheck after layout changes.
+    const resize = new ResizeObserver(() => {
+      selected = -1
+      track()
+    })
     if (toc.length) {
       window.addEventListener("scroll", track, { passive: true })
+      resize.observe(tocList)
+      const article = query(".center > article")
+      if (article) resize.observe(article)
       track()
     }
     let mode = "",
@@ -298,6 +319,7 @@ export function navigation(config, buildTree, tidy) {
         locate()
       }
       sheet.scrollTop = 0
+      if (id === "toc") showCurrent(sheet, sheet.children[selected])
       closeButton.focus({ preventScroll: true })
     }
     function locate() {
@@ -420,25 +442,6 @@ export function navigation(config, buildTree, tidy) {
       list.scrollTop = offsets.get(d.key) || 0
       locate()
     }
-    function links() {
-      if (!tree.notes.has(slug)) return
-      const seen = new Set([slug])
-      for (const a of document.querySelectorAll(".center > article a.internal[href]")) {
-        let key
-        try {
-          key = decodeURIComponent(a.pathname.slice(base.length + 1)).replace(/\.html$/, "")
-        } catch {
-          continue
-        }
-        const n = tree.notes.get(key)
-        if (!n || seen.has(key) || a.origin !== location.origin) continue
-        if (seen.size === 1) related.append(node("strong", "", "연결된 노트"))
-        seen.add(key)
-        related.append(row(n, "bend"))
-        if (seen.size >= 6) break
-      }
-      if (related.childElementCount) right?.append(related)
-    }
     function hydrate() {
       list.replaceChildren(node("p", "zn-empty", "목록을 불러오는 중…"))
       load()
@@ -454,7 +457,6 @@ export function navigation(config, buildTree, tidy) {
           }
           showRecent()
           browse(ownDir())
-          links()
         })
         .catch((error) => {
           console.warn("Note explorer", error)
@@ -525,6 +527,7 @@ export function navigation(config, buildTree, tidy) {
     const cleanup = () => {
       version++
       window.removeEventListener("scroll", track)
+      resize.disconnect()
       cancelAnimationFrame(frame)
       positions.set(slug, window.scrollY)
       remember()
@@ -537,7 +540,6 @@ export function navigation(config, buildTree, tidy) {
       input?.removeEventListener("keydown", followMatch, true)
       matchBox.remove()
       section.remove()
-      related.remove()
       logo.remove()
       root.classList.remove("zn-ready", "zn-compact")
     }

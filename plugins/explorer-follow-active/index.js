@@ -4,7 +4,7 @@ import { navigation, makeTree } from "./navigation.js"
 export const manifest = {
   name: "explorer-follow-active",
   displayName: "Explorer Follow Active",
-  description: "Folder navigation, reading history and linked notes.",
+  description: "Folder navigation, reading history and table of contents tracking.",
   version: "1.0.0",
   category: "transformer",
   defaultEnabled: true,
