@@ -171,6 +171,44 @@ export function navigation(config, buildTree, tidy) {
     next.disabled = cursor === end
     bar.append(back, next)
   }
+  // Only overflowing blocks need a swipe hint. Keep the first column in view
+  // when it leaves enough space to read the other columns.
+  function watchReadingWidth(root) {
+    const blocks = root.querySelectorAll(
+      ".center > article :is(.table-container, .katex-display, figure > pre > code:not(.mermaid))",
+    )
+    if (!blocks.length || !window.ResizeObserver) return () => {}
+    function update() {
+      const sizes = Array.from(blocks, (block) => {
+        const wide =
+          mobile.matches && block.clientWidth > 0 && block.scrollWidth > block.clientWidth + 1
+        const first = wide && block.querySelector(":scope > table > thead > tr > th")
+        const pin = first && first.offsetWidth <= block.clientWidth * 0.4
+        const target = block.matches("code") ? block.closest("figure") : block
+        return { target, wide, pin }
+      })
+      for (const { target, wide, pin } of sizes) {
+        target.classList.toggle("zn-scroll-hint", wide)
+        target.classList.toggle("zn-pin-column", Boolean(pin))
+      }
+    }
+    // A hint changes the block height. Apply it outside the resize notification.
+    let frame
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(update)
+    })
+    update()
+    for (const block of blocks) observer.observe(block)
+    document.fonts.addEventListener("loadingdone", update)
+    mobile.addEventListener("change", update)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      document.fonts.removeEventListener("loadingdone", update)
+      mobile.removeEventListener("change", update)
+    }
+  }
   function mount() {
     const root = query('.page[data-frame="default"]')
     const left = query("#quartz-body > .sidebar.left")
@@ -523,6 +561,7 @@ export function navigation(config, buildTree, tidy) {
       if (dir && list.clientHeight) offsets.set(dir.key, list.scrollTop)
     }
     const cleanup = () => {
+      stopWatchingWidth()
       version++
       window.removeEventListener("scroll", track)
       cancelAnimationFrame(frame)
@@ -550,6 +589,7 @@ export function navigation(config, buildTree, tidy) {
     left.append(section)
     root.classList.add("zn-ready")
     toggle()
+    const stopWatchingWidth = watchReadingWidth(root)
     if (search && query("p", search)) {
       query("p", search).textContent = "노트 찾기"
       search.setAttribute("aria-label", "노트 찾기")

@@ -353,10 +353,12 @@ export const LinkedMentions = (opts) => {
 
 .linked-mentions-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem;
 }
 
 .linked-mention-card {
+  min-width: 0;
   border: 1px solid var(--lightgray);
   border-radius: 6px;
   padding: 0.9rem 1rem;
@@ -368,6 +370,10 @@ export const LinkedMentions = (opts) => {
   margin-bottom: 0.35rem;
   font-weight: 700;
   background: transparent;
+}
+
+.linked-mention-snippet, .linked-mention-title {
+  overflow-wrap: anywhere;
 }
 
 .linked-mention-snippet {
@@ -385,7 +391,6 @@ export const LinkedMentions = (opts) => {
 .linked-mention-math {
   font-family: "KaTeX_Main", "Times New Roman", serif;
   font-size: 0.98em;
-  white-space: nowrap;
 }
 
 .linked-mentions-empty {

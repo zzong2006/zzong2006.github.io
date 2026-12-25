@@ -112,34 +112,68 @@
     max-width: var(--measure);
     margin-inline: auto;
   }
+}
 
-  // 측정폭을 걸면 그 안의 그리드가 blowout 될 수 있다.
-  // .linked-mentions-list 는 grid-template-columns 가 없는 단일 칼럼 그리드이고
-  // .linked-mention-math 에 white-space: nowrap 이 걸려 있다. auto 트랙은 min-content
-  // 아래로 줄지 않으므로 스니펫에 긴 코드 토큰이 하나 들어오면 카드가 컨테이너를 넘친다.
-  // minmax(0, 1fr) 과 min-width: 0 으로 최소폭 바닥을 없앤다.
-  .page > #quartz-body .center > .page-footer {
-    min-width: 0;
+// 긴 백링크가 모바일에서도 본문과 하단 탐색 메뉴의 폭을 늘리지 않도록 한다.
+.page > #quartz-body .center > .page-footer {
+  min-width: 0;
+}
+
+@media all and ($mobile) {
+  .center > article {
+    .table-container {
+      margin-block: 1rem;
+    }
+
+    // 열마다 75px을 강제하지 않고 내용에 맞춰 배분한다.
+    // 긴 숫자와 수식은 쪼개지 않고 표 안에서 스크롤한다.
+    .table-container > table {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+
+      th,
+      td {
+        box-sizing: border-box;
+        min-width: 2.6em;
+        padding: 0.58rem 0.3rem;
+        line-height: 1.45;
+        vertical-align: middle;
+        word-break: keep-all;
+      }
+
+      th {
+        text-wrap: balance;
+        background: var(--surface, var(--lightgray));
+        color: var(--dark);
+        border-bottom: 1px solid var(--border, var(--lightgray));
+      }
+    }
+
+    .zn-scroll-hint::before {
+      content: "옆으로 밀어 전체 보기  ↔";
+      position: sticky;
+      left: 0;
+      display: block;
+      margin-bottom: 0.4rem;
+      text-align: right;
+      color: var(--muted);
+      font: 0.8rem/1.5 var(--bodyFont);
+    }
+
+    .zn-pin-column > table > :is(thead, tbody) > tr > :first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      box-shadow: 1px 0 var(--border), 4px 0 6px -3px #14202e33;
+
+      &:not(th) {
+        background: var(--light);
+      }
+    }
   }
-
-  .linked-mentions-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .linked-mention-card {
-    min-width: 0;
-  }
-
-  // batch_size_per_gpu 같은 긴 식별자가 카드를 밀지 않게 한다.
-  .linked-mention-snippet {
-    overflow-wrap: anywhere;
-  }
-
-  // 넓은 콘텐츠는 손대지 않는다. Quartz 가 이미 처리한다 -
-  // base.scss 의 pre 에 overflow-x: auto 가 있고, 표는 .table-container 로 감싸진다.
-  // 그래서 측정폭보다 넓은 표/코드는 측정폭 안에서 가로 스크롤된다.
-  // 진짜 breakout(측정폭 밖으로 넘기기)이 필요하면 음수 마진이 필요한데,
-  // max-width: none 만으로는 부모 폭에 갇혀서 아무 효과가 없다.
 }
 
 // mermaid 다이어그램의 라벨은 코드가 아니라 문장이다.
