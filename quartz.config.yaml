@@ -22,12 +22,12 @@ configuration:
       code: ui-monospace
     colors:
       lightMode:
-        light: "#faf8f8"
+        light: "#ffffff"
         lightgray: "#e5e5e5"
         gray: "#b8b8b8"
-        darkgray: "#4e4e4e"
-        dark: "#2b2b2b"
-        secondary: "#284b63"
+        darkgray: "#35434e"
+        dark: "#1c2b36"
+        secondary: "#096673"
         tertiary: "#84a59d"
         highlight: rgba(143, 159, 169, 0.15)
         textHighlight: "#fff23688"
@@ -121,8 +121,6 @@ plugins:
     enabled: true
     options:
       outputPath: static/explorerDates.json
-      pinsPerFolder: 5
-      pinMinBacklinks: 3
   - source: ./plugins/semantic-search-index
     enabled: true
     options:
@@ -164,14 +162,12 @@ plugins:
   - source: github:quartz-community/tag-page
     enabled: true
   - source: github:quartz-community/explorer
-    enabled: true
+    enabled: false
     layout:
       position: left
       priority: 50
   - source: ./plugins/explorer-follow-active
     enabled: true
-    options:
-      datesPath: ""
   - source: github:quartz-community/graph
     enabled: false
     layout:

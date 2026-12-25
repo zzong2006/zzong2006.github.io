@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { ExplorerDatesIndex, pickPins } from "./index.js"
+import { ExplorerDatesIndex, reviewedNotes } from "./index.js"
 
 test("explorer labels respect alias order without changing titles or exposing hidden notes", async () => {
   const output = await mkdtemp(path.join(tmpdir(), "explorer-labels-"))
@@ -35,47 +35,53 @@ test("explorer labels respect alias order without changing titles or exposing hi
   }
 })
 
-test("pins count distinct linking notes per folder, skipping folder pages and self links", () => {
-  const notes = [
-    { slug: "algo/index", links: ["algo/dfs", "algo/bfs", "algo/heap", "algo/stack"] },
-    { slug: "algo/dfs", links: ["algo/dfs", "algo/stack#push", "algo/stack"] },
-    { slug: "algo/bfs", links: ["algo/DFS", "algo/stack", "algo/heap"] },
-    { slug: "algo/heap", links: ["algo/dfs", "algo/stack", "algo/bfs"] },
-    { slug: "algo/stack", links: ["algo/dfs", "algo/heap"] },
-    { slug: "ml/sgd", links: ["algo/heap", "algo/dfs", "missing/note", "ml"] },
-    { slug: "root-note", links: [] },
-    { slug: "hub", links: ["root-note", "algo/bfs"] },
-    { slug: "x", links: ["root-note"] },
-    { slug: "y", links: ["root-note"] },
-  ]
-
-  assert.deepEqual(pickPins(notes, { pinsPerFolder: 2, pinMinBacklinks: 3 }), {
-    "algo/dfs": { rank: 1, backlinks: 4 },
-    "algo/heap": { rank: 2, backlinks: 3 },
-  })
-  // dfs 는 bfs·heap·stack·sgd 4개. heap 과 stack 은 3개로 같아서 이름순으로 heap 이 앞선다.
-  // index·자기 자신·없는 노트·폴더 링크("ml")는 세지 않는다. bfs 는 2개라 기준 미달,
-  // root-note 는 3개지만 루트 직속이라 고르지 않는다.
-  assert.deepEqual(Object.keys(pickPins(notes, { pinsPerFolder: 5, pinMinBacklinks: 3 })), [
-    "algo/dfs",
-    "algo/heap",
-    "algo/stack",
+test("recommendations require reviewed evidence and are capped per folder", () => {
+  const notes = new Map([
+    ["f/short", "definition"],
+    ["f/hub", "many links"],
+    ["f/a", "worked example"],
+    ["f/b", "worked example"],
+    ["f/c", "worked example"],
+    ["g/d", "worked example"],
   ])
+  const reviews = ["f/short", "f/b", "f/a", "f/c", "g/d", "missing"].map((slug) => ({
+    slug,
+    reason: "why",
+    evidence: ["worked", "example"],
+  }))
+  assert.deepEqual(reviewedNotes(notes, reviews), {
+    "f/b": { order: 1, reason: "why" },
+    "f/a": { order: 2, reason: "why" },
+    "g/d": { order: 1, reason: "why" },
+  })
+  assert.deepEqual(reviewedNotes(notes), {})
 })
 
-test("pins are emitted next to labels", async () => {
-  const output = await mkdtemp(path.join(tmpdir(), "explorer-pins-"))
-  const note = (slug, links) => [null, { data: { slug, relativePath: `${slug}.md`, links } }]
+test("unlisted reviews and backlink counts do not leak into the explorer", async () => {
+  const output = await mkdtemp(path.join(tmpdir(), "explorer-reviews-"))
   try {
+    const slug = "retrieval/sparse/bm25"
     const content = [
-      note("a/target", []),
-      note("a/one", ["a/target"]),
-      note("b/two", ["a/target"]),
-      note("b/three", ["a/target"]),
+      [
+        null,
+        {
+          data: {
+            slug,
+            relativePath: slug + ".md",
+            text: "quick fox TF 포화 0.520",
+            unlisted: true,
+          },
+        },
+      ],
+      ...["a", "b", "c", "d"].map((s) => [
+        null,
+        { data: { slug: "f/" + s, relativePath: "f/" + s + ".md", links: ["f/a"] } },
+      ]),
     ]
     await ExplorerDatesIndex().emit({ argv: { output } }, content)
     const index = JSON.parse(await readFile(path.join(output, "static/explorerDates.json"), "utf8"))
-    assert.deepEqual(index.pins, { "a/target": { rank: 1, backlinks: 3 } })
+    assert.deepEqual(index.recommended, {})
+    assert.ok(!("pins" in index))
   } finally {
     await rm(output, { recursive: true, force: true })
   }
@@ -114,4 +120,38 @@ test("explorer index keeps only slug, title and filePath, and skips unlisted not
   } finally {
     await rm(output, { recursive: true, force: true })
   }
+})
+
+test("folder browsing counts descendants once and ignores stale backlink pins", async () => {
+  const { makeTree } = await import("../explorer-follow-active/navigation.js")
+  const items = [
+    "index",
+    "tags/topic",
+    "ml/index",
+    "ml/a",
+    "ml/b",
+    "ml/z",
+    "ml/sub/c",
+    "resume/index",
+  ]
+  const pages = Object.fromEntries(items.map((key) => [key, { filePath: key + ".md", title: key }]))
+  const tree = makeTree(
+    pages,
+    {
+      pins: { "ml/b": { rank: 1, backlinks: 300 } },
+      recommended: { "ml/z": { order: 1, reason: "worked example" } },
+      labels: { "ml/sub/c": { label: "C" } },
+    },
+    { groups: [{ folders: [["ml", "머신러닝"]] }], labels: {} },
+    (s) => s,
+  )
+  assert.equal(tree.root.count, 4)
+  assert.equal(tree.folders.get("ml").name, "머신러닝")
+  assert.deepEqual(
+    tree.folders.get("ml").notes.map((n) => n.key),
+    ["ml/z", "ml/a", "ml/b"],
+  )
+  assert.equal(tree.notes.get("ml/sub/c").label, "C")
+  assert.equal(tree.folders.get("resume").count, 0)
+  assert.equal(tree.folders.has("tags"), false)
 })
