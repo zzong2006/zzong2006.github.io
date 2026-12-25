@@ -57,9 +57,7 @@ html:has(.zn-ready) {
       position: sticky;
       top: var(--top);
       height: calc(100dvh - var(--top));
-      gap: 22px;
-      overflow: auto;
-      scrollbar-width: thin;
+      overflow: hidden;
       flex-direction: column;
     }
     .toc {
@@ -80,6 +78,11 @@ html:has(.zn-ready) {
     ul.toc-content {
       margin: 12px 0 0;
       padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+      &.collapsed {
+        display: none;
+      }
     }
     ul.toc-content li a {
       display: block;
@@ -90,6 +93,12 @@ html:has(.zn-ready) {
       font-weight: 400;
       line-height: 1.55;
       opacity: 1;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    ul.toc-content li a[aria-current] {
+      background: var(--selection);
+      border-radius: 0 6px 6px 0;
     }
     ul.toc-content li a:is([aria-current], :hover) {
       color: var(--accent);
@@ -271,8 +280,7 @@ html:has(.zn-ready) {
       font-weight: 400;
     }
   }
-  .zn-nav,
-  .zn-links {
+  .zn-nav {
     color: var(--ink);
     font: 14px/1.5 var(--bodyFont);
     letter-spacing: -0.012em;
@@ -519,29 +527,6 @@ html:has(.zn-ready) {
     .zn-tablet,
     .zn-quick {
       display: none;
-    }
-  }
-  .zn-links {
-    &:first-child {
-      border: 0;
-      padding-top: 0;
-    }
-    border-top: 1px solid var(--border);
-    padding: 20px 0 6px;
-    flex: 0 0 auto;
-    strong {
-      display: block;
-      margin-bottom: 10px;
-    }
-    .zn-row {
-      padding: 5px 0;
-      min-height: 30px;
-      font-size: 13px;
-      color: var(--accent);
-    }
-    .zn-row svg {
-      color: inherit;
-      width: 14px;
     }
   }
   &:is([data-drawer="history"], [data-drawer="toc"]) {
