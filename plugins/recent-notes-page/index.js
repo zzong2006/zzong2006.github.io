@@ -182,7 +182,7 @@ function RecentNotesContent(opts) {
 
 .recent-notes-page__count {
   margin: 0 0 0.5rem;
-  color: var(--gray);
+  color: var(--muted, var(--darkgray));
   font-size: 0.9rem;
 }
 

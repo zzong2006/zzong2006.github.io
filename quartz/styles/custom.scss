@@ -206,7 +206,7 @@ body[data-slug$="/index"] .content-meta {
 
 .folder-page-listing > .folder-page-count {
   margin: 0 0 1.25rem;
-  color: var(--gray);
+  color: var(--muted, var(--darkgray));
   font-size: 0.95rem;
   font-weight: 600;
 }
@@ -236,7 +236,7 @@ body[data-slug$="/index"] .content-meta {
 .page-listing li.section-li > .section > .meta {
   grid-area: date;
   margin: 0.2rem 0 0;
-  color: var(--gray);
+  color: var(--muted, var(--darkgray));
   font-size: 0.95rem;
   line-height: 1.35;
   opacity: 1;
@@ -280,7 +280,7 @@ body[data-slug$="/index"] .content-meta {
 
 .page-listing li.section-li > .section > .tags a.internal.tag-link {
   background: color-mix(in srgb, var(--highlight) 55%, transparent);
-  color: var(--gray);
+  color: var(--muted, var(--darkgray));
   border-radius: 4px;
   font-size: 0.76rem;
   font-weight: 500;
@@ -567,7 +567,7 @@ body[data-slug="new"] {
   }
 
   .recent-notes-page__day-count {
-    color: var(--gray);
+    color: var(--muted, var(--darkgray));
     font-size: 0.8rem;
     font-weight: 400;
   }
