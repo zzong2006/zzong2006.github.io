@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises"
 import { setTimeout as sleep } from "node:timers/promises"
+import { tallyVotes } from "../plugins/note-feedback/votes.js"
 import { candidates, queue, recommend, rating } from "../plugins/note-feedback/quality.js"
 
 const apiKey = process.env.GEMINI_API_KEY
@@ -51,9 +52,11 @@ async function judge({ title, text }) {
   return rating(result, text) ? result : null
 }
 
-async function votes(id, kind) {
+async function votes(id, kind, budget) {
   const url = "https://zzong2006.goatcounter.com/counter/note-v1-" + id + "-" + kind + ".json"
-  const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+  const response = await fetch(url, {
+    signal: AbortSignal.any([budget, AbortSignal.timeout(5000)]),
+  })
   if (!response.ok && response.status !== 404) throw Error("counter HTTP " + response.status)
   const { count } = await response.json()
   if (!/^[\d, ]+$/.test(count)) throw Error("invalid counter")
@@ -93,15 +96,16 @@ const batch = [...new Set([...hot.slice(0, 40), ...due])].slice(
 async function refreshVotes() {
   let checked = 0
   for (const { id, record } of batch) {
+    // Bound requests even if someone creates a long chain of change events.
+    const budget = AbortSignal.timeout(20000)
     try {
-      const up = await votes(id, "up")
-      const down = await votes(id, "down")
+      const { up, down } = await tallyVotes((kind) => votes(id, kind, budget))
       Object.assign(record, { up, down, checked: day })
       checked++
       await sleep(300)
     } catch (e) {
       console.warn("::warning::Counter unavailable. Keeping previous feedback.", e.message)
-      break
+      if (!budget.aborted) break
     }
   }
   console.log("Updated vote counts for", checked, "revisions")

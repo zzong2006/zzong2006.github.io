@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { candidates, queue, rating, recommend } from "./quality.js"
+import { tallyVotes } from "./votes.js"
 import { isNote, revision } from "./version.js"
 
 const text = "한 문서에서 여러 번 등장한 검색어의 점수는 어느 수준에서 포화된다."
@@ -80,4 +81,50 @@ test("editing a reading tip cannot bypass evidence checks or transfer to revised
   assert.equal(rating(legacy, text, id).score, 6)
   assert.equal(rating(legacy, text, "new"), undefined)
   assert.equal(rating(legacy, "링크만 남은 글", id), undefined)
+})
+
+test("previous votes remain valid and switches move a vote in either direction", async () => {
+  const counts = { up: 1, down: 0 }
+  const read = (kind) => counts[kind] ?? 0
+  assert.deepEqual(await tallyVotes(read), { up: 1, down: 0 })
+  counts["edit-1-down"] = 1
+  assert.deepEqual(await tallyVotes(read), { up: 0, down: 1 })
+  counts["edit-2-up"] = 1
+  assert.deepEqual(await tallyVotes(read), { up: 1, down: 0 })
+  counts["edit-3-down"] = 1
+  assert.deepEqual(await tallyVotes(read), { up: 0, down: 1 })
+})
+
+test("mixed voters count once each and only the final totals affect ranking", async () => {
+  const counts = { up: 2, down: 3, "edit-1-down": 2, "edit-1-up": 1, "edit-2-up": 1 }
+  const read = (kind) => counts[kind] ?? 0
+  const before = await tallyVotes(read)
+  assert.deepEqual(before, { up: 2, down: 3 })
+  assert(recommend([note("f/a", before.up, before.down)])["f/a"])
+  counts["edit-2-down"] = 1
+  const after = await tallyVotes(read)
+  assert.deepEqual(after, { up: 1, down: 4 })
+  assert.deepEqual(recommend([note("f/a", after.up, after.down)]), {})
+})
+
+test("inconsistent counts cannot add votes and failed reads never return partial totals", async () => {
+  const counts = { up: 1, down: 0, "edit-1-down": 3 }
+  assert.deepEqual(await tallyVotes((kind) => counts[kind] ?? 0), { up: 0, down: 1 })
+  await assert.rejects(
+    tallyVotes((kind) => {
+      if (kind === "edit-1-down") throw new Error("unavailable")
+      return 1
+    }),
+    /unavailable/,
+  )
+})
+
+test("notes with no votes need only the original two counter requests", async () => {
+  const reads = []
+  const result = await tallyVotes((kind) => {
+    reads.push(kind)
+    return 0
+  })
+  assert.deepEqual(reads, ["up", "down"])
+  assert.deepEqual(result, { up: 0, down: 0 })
 })

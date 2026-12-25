@@ -25,17 +25,23 @@ Other notes stay in title order. Traffic and link counts have no weight.
   issue and two distinct passages found in the text. An AI label identifies automatic picks. A reading question can be
   edited in `../note-feedback/quality.js` for a specific revision without
   changing its score or bypassing the evidence checks. Empty notes and notes over 32,000 characters require manual review.
-- The feedback component sends a GoatCounter event only on confirmation.
-  Its path contains a digest of the slug and published text plus up or down.
-  A browser remembers its submission in localStorage. Readers on multiple
-  devices can vote more than once. The counter measures reactions, not
-  authenticated individuals. The analytics account can see the article title.
+- A click sends a vote immediately. Selecting the other button changes it.
+  The browser stores the last successful choice and number of changes for
+  each note revision. Initial events keep their original up/down paths.
+  Switch events include the change number and new choice, so switching
+  back in one session uses a distinct path. No reader ID is added.
+- The counter is aggregate. For each starting choice, subtract the number
+  that switched once, add back those that switched twice, and so on.
+  The dashboard shows raw events. Recommendations use the adjusted totals
+  when the revision is next checked. Caching, blocked events and session
+  deduplication can affect the estimates. Clearing browser data or using
+  another device loses the prior choice.
 - A manual pick starts at 6. Qualified scores receive a capped adjustment of
   `(up - down) / (up + down + 6)`. A note drops from the shortlist when at
   least three negative votes outnumber positive votes by at least two to one.
   A removed recommendation remains in the normal folder listing.
 
-The Pages workflow refreshes up to 16 pairs of counts on a push and 200 on
+The Pages workflow refreshes up to 16 revisions on a push and 200 on
 the daily schedule, favoring active recommendations and rotating older
 checks. Counts may be cached by GoatCounter. Unchanged evaluations and
 counts live in the Actions cache. Each run attempts up to eight new reviews,
