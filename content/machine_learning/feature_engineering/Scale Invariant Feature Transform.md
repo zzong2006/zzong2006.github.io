@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Scale Invariant Feature Transform (SIFT)"
 aliases: ["SIFT"]
 ---

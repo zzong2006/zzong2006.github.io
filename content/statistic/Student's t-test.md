@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Student's t-test"
 tags:
   - hypothesis_test

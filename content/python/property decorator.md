@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Property Decorator"
 tags:
   - python

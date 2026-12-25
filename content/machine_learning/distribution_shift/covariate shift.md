@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Covariate Shift"
 tags: machine_learning 
 aliases: []

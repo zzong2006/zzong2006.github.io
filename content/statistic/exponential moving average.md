@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Exponential Moving Average (EMA)"
 tags: 
 aliases: ["EMA"]

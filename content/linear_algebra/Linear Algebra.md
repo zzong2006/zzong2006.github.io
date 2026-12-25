@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Linear Algebra"
 aliases: ["선형 대수"]
 tags:

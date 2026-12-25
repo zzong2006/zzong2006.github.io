@@ -1,0 +1,21 @@
+{
+  "linear_algebra/linear-algebra": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/ax-b-and-the-four-subspaces/",
+  "machine_learning/linear_models/poisson-regression": "https://en.wikipedia.org/wiki/Poisson_regression",
+  "machine_learning/nlp/tokenizers(huggingface)": "https://huggingface.co/docs/tokenizers/index",
+  "math/linear-program": "https://convex-optimization-for-all.github.io/contents/chapter05/2021/02/08/05_01_Linear_Programming_(LP)/",
+  "papers/bandit/contextual-combinatorial-bandit-and-its-application-on-diversified-online-recommendation": "https://www.chenshouyuan.com/papers/sdm14.pdf",
+  "papers/bias_fairness/modeling-user-exposure-in-recommendation": "https://arxiv.org/abs/1510.07025",
+  "papers/bias_fairness/the-limits-of-popularity-based-recommendations,-and-the-role-of-social-ties": "https://arxiv.org/abs/1607.04263",
+  "papers/collaborative_filtering/gap---a-factor-model-for-discrete-data": "https://doi.org/10.1145/1008992.1009016",
+  "papers/collaborative_filtering/logistic-matrix-factorization-for-implicit-feedback-data": "https://web.stanford.edu/~rezab/nips2014workshop/submits/logmat.pdf",
+  "papers/evaluation/evaluating-stochastic-rankings-with-expected-exposure": "https://arxiv.org/pdf/2004.13157.pdf",
+  "papers/recommender_system/bert4rec---sequential-recommendation-with-bidirectional-encoder-representations-from-transformer": "https://arxiv.org/abs/1904.06690",
+  "papers/recommender_system/collaborative-topic-modeling-for-recommending-github-repositories": "https://www.cs.cmu.edu/afs/cs.cmu.edu/Web/People/norii/pub/github-ctr.pdf",
+  "papers/recommender_system/modeling-impression-discounting-in-large-scale-recommender-systems": "https://doi.org/10.1145/2623330.2623356",
+  "papers/recommender_system/online-learning-to-rank-for-information-retrieval": "https://staff.fnwi.uva.nl/m.derijke/wp-content/uploads/sigir2016-tutorial.pdf",
+  "papers/recommender_system/recommending-podcasts-for-cold-start-users-based-on-music-listening-and-taste": "https://arxiv.org/abs/2007.13287",
+  "papers/rl/a-survey-on-reinforcement-learning-for-recommender-systems": "https://arxiv.org/pdf/2109.10665.pdf",
+  "papers/rl/offline-reinforcement-learning---tutorial,-review,-and-perspectives-on-open-problems": "https://arxiv.org/abs/2005.01643",
+  "statistic/exponential-moving-average": "https://en.wikipedia.org/wiki/Exponential_smoothing",
+  "torch/large-parquet-dataset을-위한-pytorch-dataset-및-dataloader-튜닝-일기": "https://d2.naver.com/helloworld/3773258"
+}
