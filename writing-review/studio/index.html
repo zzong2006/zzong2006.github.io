@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>문장 작업실 · Zzong’s Notes</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="mobile icon" aria-label="문단 목록 열기" id="menu" data-icon="menu"></button>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#f26832" />
+          <path d="M9 27l2-11L22 9l5 5-7 11-11 2Z" fill="#fff" />
+          <path d="M9 27l8-8M20 10l6 6" stroke="#f26832" stroke-width="1.8" />
+          <circle cx="17" cy="19" r="2.3" fill="#f26832" />
+          <path d="M22 8l2-2 6 6-2 2z" fill="#fff" /></svg
+        >문장 작업실
+      </div>
+      <span class="byline">Zzong’s Notes</span>
+      <div class="spacer"></div>
+      <button id="saved" class="quiet" title="이 컴퓨터에만 저장됩니다">
+        <i data-icon="cloud"></i><span id="status" aria-live="polite">불러오는 중</span>
+      </button>
+      <button class="black" id="collection">
+        <i data-icon="stack"></i>수정 모음<span id="total">0</span>
+      </button>
+    </header>
+    <div id="shade"></div>
+    <aside>
+      <a href="/compare" id="compareLink" hidden>A/B 비교 <span>둘 중 하나 고르기 →</span></a>
+      <a href="/flow" id="flowLink" hidden>글 구성 검수 <span>전체 글 읽기 →</span></a>
+      <div class="listHead">
+        <b>문단 목록</b><span id="progress"></span
+        ><button class="mobile icon" id="closeMenu" aria-label="닫기" data-icon="x"></button>
+      </div>
+      <div id="batches" role="group" aria-label="검수할 문단 묶음" hidden></div>
+      <button id="refined" aria-pressed="false" hidden>이번에 다듬은 문단만 보기</button>
+      <div id="rail"></div>
+      <nav id="list" aria-label="문단 선택"></nav>
+      <button class="outline" id="add"><i data-icon="plus"></i>문단 추가</button>
+    </aside>
+    <main hidden>
+      <section id="complete" role="status">
+        <h1>검수를 모두 마쳤어요.</h1>
+        <p>확정한 문단과 다시 쓰기 요청은 오른쪽 위 ‘수정 모음’에서 볼 수 있어요.</p>
+      </section>
+      <div class="heading">
+        <div class="intro">
+          <a id="source" target="_blank" rel="noreferrer"
+            ><i data-icon="book"></i><span></span><i data-icon="external"></i
+          ></a>
+          <h1 id="title"></h1>
+        </div>
+        <button class="outline" id="contextOpen" aria-haspopup="dialog" hidden>
+          <i data-icon="book"></i>앞뒤 문맥 보기
+        </button>
+        <svg class="drawing" viewBox="0 0 220 90" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M5 73c17-11 53-19 62-16 9 5-44 22-37 27 6 4 72-21 94-22 14-1-6 9 4 10 7 1 18-5 25-7"
+              stroke="#f36a32"
+              stroke-width="2.5"
+            />
+            <g transform="translate(151 64) rotate(-38)" stroke="#2b2823" stroke-width="1.8">
+              <path d="M0 0Q12-3 19-8L32-6V6L19 8Q11 3 0 0Z" fill="#fffdf7" />
+              <path d="M0 0H15" />
+              <circle cx="15" cy="0" r="1.7" fill="#282622" />
+              <path d="M26-6l3-3h39q10 1 10 9t-10 9H29l-3-3Z" fill="#f66f36" />
+              <path d="M26-6h12V6H26Z" fill="#2b2823" />
+              <path d="M39-9h5V9h-5z" fill="#fff9eb" />
+              <path d="M48-5h19" stroke="white" stroke-width="1.6" />
+              <path d="M45 5h21M45 7h21" stroke-width=".65" />
+              <path d="M32-12h29q6 0 6 3" stroke-width="2.6" />
+            </g>
+            <path d="M123 33l-8-7m17 1l-2-11m11 13 5-8" stroke="#292622" stroke-width="2.2" />
+          </g>
+        </svg>
+      </div>
+      <div class="sheets">
+        <article>
+          <div class="bar">
+            <h2 id="oldLabel"><i data-icon="page"></i>원문</h2>
+            <div id="versions" hidden>
+              <button id="base">원문</button><button id="prior">내 수정본</button>
+            </div>
+            <span class="muted" id="length1"></span>
+          </div>
+          <div class="copy" id="original"></div>
+          <div id="oldNote" hidden></div>
+          <button id="reuse" hidden>이 문장 가져오기 →</button>
+        </article>
+        <article class="edit">
+          <div class="bar">
+            <h2><i data-icon="pen"></i><span id="newLabel">수정본</span></h2>
+            <span class="muted" id="length2"></span
+            ><button
+              id="restore"
+              title="원문으로 되돌리기"
+              aria-label="원문으로 되돌리기"
+              class="icon"
+              data-icon="undo"
+            ></button>
+          </div>
+          <textarea
+            aria-label="수정본"
+            maxlength="12000"
+            class="copy"
+            id="editor"
+            spellcheck="false"
+            placeholder="여기에 수정한 문장을 적으세요."
+          ></textarea>
+          <div class="copy" id="comparison" hidden></div>
+          <a id="reference" target="_blank" rel="noreferrer" hidden></a>
+        </article>
+      </div>
+      <div class="sub">
+        <label for="reason"
+          ><i data-icon="note"></i><span id="reasonLabel">수정 이유</span>
+          <small>선택</small></label
+        >
+        <button role="switch" aria-checked="false" id="diff">변경 표시<span></span></button>
+      </div>
+      <textarea
+        id="reason"
+        maxlength="2000"
+        rows="2"
+        placeholder="어떤 부분을 왜 고쳤는지 짧게 적어 두세요."
+      ></textarea>
+      <div class="footer">
+        <button id="prev" aria-label="이전 문단" class="icon outline" data-icon="left"></button>
+        <div id="position"></div>
+        <button id="next" aria-label="다음 문단" class="icon outline" data-icon="right"></button>
+        <div class="spacer"></div>
+        <button id="skip" class="quiet">건너뛰기</button>
+        <button id="rewrite" class="outline" hidden>다시 써줘</button>
+        <button id="good" class="outline" title="굿으로 평가하고 다음 문단으로 이동" hidden>
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-width="1.9"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 10h4v11H3zM7 11c4-3 5-6 5-9 4 0 4 3 3 7h5a2 2 0 0 1 2 2.4l-2 8a2 2 0 0 1-2 1.6H7z"
+            /></svg
+          >굿
+        </button>
+        <button id="commit" class="primary">
+          <span>확정하고 다음</span><i data-icon="arrow"></i>
+        </button>
+      </div>
+      <div id="hint"></div>
+    </main>
+    <dialog id="contextWindow" aria-labelledby="contextHeading">
+      <div class="dialogHead">
+        <h2 id="contextHeading">앞뒤 문맥</h2>
+        <button class="icon close" data-icon="x" aria-label="닫기"></button>
+      </div>
+      <p class="desc" id="contextArticle"></p>
+      <div id="contextBody"></div>
+      <div class="actions">
+        <a target="_blank" rel="noreferrer" id="fullArticle">글 전체 보기 ↗</a
+        ><button class="black close">검수로 돌아가기</button>
+      </div>
+    </dialog>
+    <dialog id="review">
+      <div class="dialogHead">
+        <h2>수정 모음</h2>
+        <button class="icon close" data-icon="x" aria-label="닫기"></button>
+      </div>
+      <p class="desc">
+        확정한 문단만 모았어요. 이 저장소를 연 Codex에서 원문과 수정본을 비교할 수 있어요.
+      </p>
+      <div id="pairs"></div>
+      <div class="actions">
+        <button class="outline" id="export"><i data-icon="download"></i>Markdown 저장</button
+        ><button class="black close">닫기</button>
+      </div>
+    </dialog>
+    <dialog id="custom">
+      <form id="create">
+        <div class="dialogHead">
+          <h2>문단 추가</h2>
+          <button class="icon close" type="button" data-icon="x" aria-label="닫기"></button>
+        </div>
+        <label
+          >제목<input id="newTitle" required maxlength="60" placeholder="목록에 표시할 이름"
+        /></label>
+        <label
+          >원문<textarea
+            id="newText"
+            rows="7"
+            required
+            maxlength="12000"
+            placeholder="고쳐 보고 싶은 문단을 붙여 넣으세요."
+          ></textarea>
+        </label>
+        <p class="error"></p>
+        <div class="actions">
+          <button class="quiet close" type="button">취소</button
+          ><button class="primary">추가하고 편집</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A/B 비교 · 문장 작업실</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/compare.css" />
+    <script src="/compare.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav><a href="/">문단 검수</a><a href="/flow">글 구성 검수</a><strong>A/B 비교</strong></nav>
+      <span id="status" role="status">불러오는 중</span>
+    </header>
+    <main>
+      <div id="error" role="alert" hidden></div>
+      <section id="review" hidden>
+        <div class="meta"><strong id="topic"></strong><span id="count"></span></div>
+        <div id="track" aria-hidden="true"></div>
+        <h1 id="question" tabindex="-1"></h1>
+        <p id="context" hidden></p>
+        <div id="pair">
+          <button data-choice="A"><span class="badge">A</span><span id="A"></span></button>
+          <button data-choice="B"><span class="badge">B</span><span id="B"></span></button>
+        </div>
+        <div class="actions">
+          <button data-choice="both">둘 다 좋아요</button>
+          <button data-choice="neither">둘 다 아쉬워요</button>
+          <button data-choice="skip">건너뛰기</button>
+        </div>
+        <p class="hint" id="hint">
+          마음에 드는 쪽을 누르면 바로 저장돼요. <span>키보드로는 1 또는 2를 누르세요.</span>
+        </p>
+        <button id="cancel" hidden>선택을 바꾸지 않고 돌아가기</button>
+      </section>
+      <section id="end" hidden>
+        <div class="done">✓</div>
+        <h1 tabindex="-1">이번 비교를 마쳤어요.</h1>
+        <p id="result"></p>
+      </section>
+      <details id="history" hidden>
+        <summary>지난 선택 보기</summary>
+        <div id="answers"></div>
+      </details>
+    </main>
+  </body>
+</html>
