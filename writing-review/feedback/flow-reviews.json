@@ -1,0 +1,145 @@
+{
+  "fresh47": {
+    "id": "fresh47",
+    "title": "Cache",
+    "source": "https://zzong2006.github.io/os/cache",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "parts": {
+      "q33-41": {
+        "title": "A) Cache ?",
+        "section": "s0",
+        "endSection": "s0",
+        "start": 33,
+        "end": 41,
+        "quote": "계산 결과 앞에",
+        "good": false,
+        "weak": true,
+        "note": "말투가 좀 이상하다"
+      },
+      "q150-279": {
+        "title": "B) 왜 빠른가",
+        "section": "s1",
+        "endSection": "s1",
+        "start": 150,
+        "end": 279,
+        "quote": "Cache 는 locality 를 이용한다.\n\n\n\nLocality\n의미\n\n\n\n\nTemporal locality\n최근 사용한 데이터가 곧 다시 사용될 가능성\n\n\nSpatial locality\n가까운 주소의 데이터가 함께 사용될 가능성",
+        "good": false,
+        "weak": true,
+        "note": "로컬리티를 뭘 어떻게 이용한다는건지가 이해가 안됨. 아래 로컬리티 설명을 좀 위에 하는게 좋을것 같고, 그 이후에 로컬리티는 두 종류가 있는데 ~ 이렇게 top-down 으로 들어가는게 좋을듯"
+      },
+      "q487-554": {
+        "title": "B.1) Cache Locality 와 자료구조",
+        "section": "s2",
+        "endSection": "s2",
+        "start": 487,
+        "end": 554,
+        "quote": "Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다.",
+        "good": false,
+        "weak": true,
+        "note": "이건 좀 갑자기 뜬금없이 나오네 글이 "
+      }
+    },
+    "done": false,
+    "revision": 47,
+    "updated": "2026-12-26T17:57:26.972274+00:00"
+  },
+  "fresh40": {
+    "id": "fresh40",
+    "title": "Prompt Compression",
+    "source": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "parts": {
+      "q19-27": {
+        "title": "A) 한줄 요약",
+        "section": "s0",
+        "endSection": "s0",
+        "start": 19,
+        "end": 27,
+        "quote": "A) 한줄 요약",
+        "good": false,
+        "weak": true,
+        "note": "한줄 요약 아니잖아 한줄이 아닌데 그냥 개요라고 하던가"
+      },
+      "q458-495": {
+        "title": "A) 한줄 요약",
+        "section": "s0",
+        "endSection": "s0",
+        "start": 458,
+        "end": 495,
+        "quote": "그리고 실제 serving break-even 평가로 넓어지고 있다",
+        "good": false,
+        "weak": true,
+        "note": "먼소리.."
+      },
+      "q623-660": {
+        "title": "B) Hard Compression과 Soft Compression",
+        "section": "s1",
+        "endSection": "s1",
+        "start": 623,
+        "end": 660,
+        "quote": "Prompt compression은 크게 두 흐름으로 볼 수 있다.",
+        "good": false,
+        "weak": true,
+        "note": "크게 두 가지 방식으로 볼 수 있다: (1) hard ~~ (2) ~~"
+      }
+    },
+    "done": false,
+    "revision": 28,
+    "updated": "2026-12-26T18:06:26.121832+00:00"
+  },
+  "fresh24": {
+    "id": "fresh24",
+    "title": "TensorRT",
+    "source": "https://zzong2006.github.io/mlops/tensorrt",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "parts": {
+      "q1024-1029": {
+        "title": "C) 대가",
+        "section": "s2",
+        "endSection": "s2",
+        "start": 1024,
+        "end": 1029,
+        "quote": "C) 대가",
+        "good": false,
+        "weak": true,
+        "note": "뭔소리지 대가?"
+      }
+    },
+    "done": true,
+    "revision": 6,
+    "updated": "2026-12-26T18:07:07.972964+00:00"
+  },
+  "fresh49": {
+    "id": "fresh49",
+    "title": "Inverted Index",
+    "source": "https://zzong2006.github.io/retrieval/sparse/inverted-index",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "parts": {
+      "q249-256": {
+        "title": "도입",
+        "section": "lead",
+        "endSection": "lead",
+        "start": 249,
+        "end": 256,
+        "quote": "글을 넣을 때",
+        "good": false,
+        "weak": false,
+        "note": "글을 색인 할때"
+      },
+      "q598-619": {
+        "title": "B) 문서 → 단어에서 단어 → 문서로",
+        "section": "s1",
+        "endSection": "s1",
+        "start": 598,
+        "end": 619,
+        "quote": "B) 문서 → 단어에서 단어 → 문서로",
+        "good": false,
+        "weak": true,
+        "note": "제목이 예시 뭐 이런 걸로 하면 더 직관적이지 않을까"
+      }
+    },
+    "done": false,
+    "revision": 18,
+    "updated": "2026-12-26T18:21:41.308422+00:00"
+  }
+}

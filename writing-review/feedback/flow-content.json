@@ -1,0 +1,775 @@
+[
+  {
+    "id": "fresh34",
+    "title": "Daily Temperatures",
+    "url": "https://zzong2006.github.io/algorithms/problems/daily-temperatures",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "문제 예시, 풀이 코드, 실행 표의 순서가 이해하는 데 어떤 영향을 줬나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) 문제",
+        "level": 1,
+        "html": "<p><a href=\"https://leetcode.com/problems/daily-temperatures/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 739. Daily Temperatures</a>. 날짜별 온도 배열 <code>temperatures</code> 가 주어지면, 각 날짜마다 <strong>더 따뜻한 날이 오기까지 며칠을 기다려야 하는지</strong>를 담은 배열을 반환한다. 더 따뜻한 날이 없으면 0 이다.</p>\n<pre><code>temperatures = [73,74,75,71,69,72,76,73]\nanswer       = [ 1, 1, 4, 2, 1, 1, 0, 0]\n</code></pre>\n<p>배열 길이 <code>n</code> 은 최대 10⁵ 이다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 브루트포스와 그 낭비",
+        "level": 1,
+        "html": "<p>각 날짜에서 오른쪽으로 훑으며 처음으로 더 높은 온도를 찾으면 된다. 최악의 경우 (온도가 계속 내려가는 입력) O(n²) 이라 시간 초과가 난다.</p>\n<p>낭비가 생기는 곳은 이렇다. <code>[75, 71, 69, 72]</code> 에서 75, 71, 69 는 각자 따로 오른쪽을 훑지만, 71 과 69 는 결국 같은 날 (72) 을 기다리고 있다. 같은 구간을 여러 번 다시 보는 것이다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 풀이: 단조 스택",
+        "level": 1,
+        "html": "<p>관점을 뒤집는다. \"각 날이 자기 답을 찾으러 간다\" 가 아니라 <strong>\"오늘 온도가 과거의 어떤 날들에게 답이 되어 준다\"</strong> 로 본다. 왼쪽에서 오른쪽으로 한 번만 훑으면서, 아직 답을 못 찾은 날들의 인덱스를 stack 에 쌓아 둔다.</p>\n<pre><code class=\"language-python\">class Solution:\n    def dailyTemperatures(self, temperatures: list[int]) -&gt; list[int]:\n        answer = [0] * len(temperatures)\n        stack = []  # 아직 더 따뜻한 날을 못 찾은 날의 인덱스\n        for today, temp in enumerate(temperatures):\n            while stack and temp &gt; temperatures[stack[-1]]:\n                prev = stack.pop()\n                answer[prev] = today - prev\n            stack.append(today)\n        return answer\n</code></pre>\n<ul>\n<li>스택에 온도가 아니라 <strong>인덱스</strong>를 넣는다. 답이 \"며칠 뒤\" 이므로 인덱스 차이가 필요하고, 온도는 <code>temperatures[인덱스]</code> 로 언제든 꺼낼 수 있다.</li>\n<li><code>answer</code> 를 0 으로 채워 시작하면, 끝까지 스택에 남은 날 (더 따뜻한 날이 없는 날) 은 따로 처리하지 않아도 된다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s3",
+        "title": "C.1) 따라가 보기",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>오늘</th>\n<th>온도</th>\n<th>하는 일</th>\n<th>스택 (인덱스:온도)</th>\n<th>정해진 답</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0</td>\n<td>73</td>\n<td>스택이 비어 있어 넣는다</td>\n<td><code>0:73</code></td>\n<td></td>\n</tr>\n<tr>\n<td>1</td>\n<td>74</td>\n<td>74 &gt; 73, 0 번을 꺼낸다</td>\n<td><code>1:74</code></td>\n<td><code>ans[0]=1</code></td>\n</tr>\n<tr>\n<td>2</td>\n<td>75</td>\n<td>75 &gt; 74, 1 번을 꺼낸다</td>\n<td><code>2:75</code></td>\n<td><code>ans[1]=1</code></td>\n</tr>\n<tr>\n<td>3</td>\n<td>71</td>\n<td>71 &lt; 75, 넣기만 한다</td>\n<td><code>2:75, 3:71</code></td>\n<td></td>\n</tr>\n<tr>\n<td>4</td>\n<td>69</td>\n<td>69 &lt; 71, 넣기만 한다</td>\n<td><code>2:75, 3:71, 4:69</code></td>\n<td></td>\n</tr>\n<tr>\n<td>5</td>\n<td>72</td>\n<td>4 번, 3 번을 꺼내고 75 앞에서 멈춘다</td>\n<td><code>2:75, 5:72</code></td>\n<td><code>ans[4]=1</code>, <code>ans[3]=2</code></td>\n</tr>\n<tr>\n<td>6</td>\n<td>76</td>\n<td>5 번, 2 번을 꺼낸다</td>\n<td><code>6:76</code></td>\n<td><code>ans[5]=1</code>, <code>ans[2]=4</code></td>\n</tr>\n<tr>\n<td>7</td>\n<td>73</td>\n<td>73 &lt; 76, 넣기만 한다</td>\n<td><code>6:76, 7:73</code></td>\n<td></td>\n</tr>\n</tbody>\n</table></div>\n<p>끝까지 남은 6 번과 7 번은 답이 0 이다.</p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "C.2) 왜 \"단조\" 스택인가",
+        "level": 2,
+        "html": "<p>스택 안의 온도는 아래에서 위로 갈수록 <strong>항상 같거나 낮다</strong>. 더 높은 온도가 들어오면 그보다 낮은 것들이 전부 빠진 뒤에 들어가기 때문이다.</p>\n<p>이 성질 덕분에 맨 위만 확인하면 된다. 맨 위가 오늘보다 높거나 같으면, 그 아래는 맨 위와 같거나 더 높으므로 볼 필요가 없다. 그래서 <code>while</code> 은 맨 위가 오늘보다 낮은 동안만 돈다.</p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "D) 시간 복잡도가 O(n) 인 이유",
+        "level": 1,
+        "html": "<p><code>for</code> 안에 <code>while</code> 이 있어서 O(n²) 처럼 보이지만 실제로는 O(n) 이다.</p>\n<p><code>while</code> 한 번이 도는 횟수만 보면 날마다 제각각이다. 위 표에서 5 일과 6 일에는 두 번씩 돌았고, 다른 날에는 한 번 또는 0 번이었다. 최악의 날 하나만 보면 O(n) 번 돌 수도 있다 (온도가 계속 내려가다 마지막에 가장 높은 온도가 오는 경우).</p>\n<p>그런데 <strong>전체를 통틀어</strong> 세면 이야기가 달라진다.</p>\n<ul>\n<li>각 인덱스는 스택에 <strong>정확히 한 번</strong> 들어간다 (<code>append</code> 는 날마다 한 번).</li>\n<li>각 인덱스는 스택에서 <strong>최대 한 번</strong> 나온다 (한 번 나온 인덱스는 다시 들어오지 않는다).</li>\n</ul>\n<p><code>while</code> 이 한 번 돌 때마다 <code>pop</code> 이 한 번 일어나므로, <code>while</code> 의 전체 반복 횟수는 <code>pop</code> 의 전체 횟수와 같고, 그것은 <code>push</code> 횟수인 n 을 넘을 수 없다. 따라서 <code>for</code> 의 n 번과 <code>while</code> 의 총 n 번 이하를 더해 O(n) 이다.</p>\n<p>이렇게 연산 하나하나의 최악이 아니라 <strong>연산 전체의 총 비용을 연산 수로 나눠</strong> 따지는 방식이 amortized analysis 다. 어떤 날에는 비싼 정리를 하지만, 그 비용은 앞에서 쌓아 둔 <code>push</code> 들이 미리 치른 것이라고 볼 수 있다.</p>\n<p>공간은 스택과 답 배열 모두 최대 n 이라 O(n) 이다.</p>\n"
+      },
+      {
+        "id": "s6",
+        "title": "E) 같은 틀을 쓰는 문제",
+        "level": 1,
+        "html": "<p>\"각 원소의 <strong>다음으로 큰 (또는 작은) 원소</strong>\" 를 찾는 문제는 거의 전부 이 틀이다.</p>\n<ul>\n<li><a href=\"https://leetcode.com/problems/next-greater-element-i/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 496. Next Greater Element I</a></li>\n<li><a href=\"https://leetcode.com/problems/next-greater-element-ii/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 503. Next Greater Element II</a>: 배열이 원형이라 두 바퀴 훑는다.</li>\n<li><a href=\"https://leetcode.com/problems/largest-rectangle-in-histogram/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 84. Largest Rectangle in Histogram</a>: 다음으로 <strong>작은</strong> 원소를 찾으므로 스택이 위로 갈수록 높아지는 방향이다.</li>\n</ul>\n<p>방향을 정하는 기준은 하나다. 찾는 것이 \"다음으로 큰 원소\" 면 스택은 위로 갈수록 낮아지고, \"다음으로 작은 원소\" 면 위로 갈수록 높아진다.</p>\n"
+      },
+      {
+        "id": "s7",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li><a href=\"https://leetcode.com/problems/daily-temperatures/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 739. Daily Temperatures</a></li>\n</ul>\n"
+      }
+    ]
+  },
+  {
+    "id": "fresh24",
+    "title": "TensorRT",
+    "url": "https://zzong2006.github.io/mlops/tensorrt",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "최적화 방식과 배포할 때의 제약이 어떻게 연결되는지 따라가기 쉬웠나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) TensorRT ?",
+        "level": 1,
+        "html": "<p>NVIDIA GPU 에서 학습된 모델을 추론에 맞게 최적화해 주는 SDK 다. 학습용 프레임워크로 만든 모델을 받아, 대상 GPU 에 맞춰 컴파일한 실행 엔진을 만들어 낸다. 입력은 보통 PyTorch 에서 내보낸 ONNX 파일이다.</p>\n<p>학습과 추론은 요구가 다르다. 학습은 역전파를 위해 중간값을 남겨야 하고 유연한 그래프가 필요하지만, 추론은 그래프가 고정돼 있고 순전파만 하면 된다. TensorRT 는 이 차이를 이용해 학습 프레임워크가 못 하는 변형을 가한다. 다른 컴파일 도구와의 관계는 Model Compilation 에 있다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 무엇을 최적화하나",
+        "level": 1,
+        "html": "<p><strong>layer fusion</strong> — 연속된 연산을 하나의 CUDA 커널로 합친다. convolution → bias → ReLU 를 따로 실행하면 중간 결과를 매번 GPU 메모리에 쓰고 다시 읽어야 하는데, 합치면 그 왕복이 사라진다. GPU 는 연산보다 메모리 대역폭에서 먼저 막히는 경우가 많아 이 효과가 크다. Kernel Fusion 을 손으로 CUDA C++ 로 짜는 대신 자동으로 얻는 셈이다.</p>\n<p><strong>정밀도 낮추기</strong> — FP32 대신 FP16 이나 INT8 로 계산한다 (Quantization).</p>\n<ul>\n<li>FP16 · INT8 을 허용해도 모든 층이 낮아지지는 않는다. 빌더가 층마다 더 빠른 쪽을 고르고, 정확도에 민감한 층은 FP32 · FP16 으로 고정하도록 지정할 수 있다.</li>\n<li>INT8 은 값의 범위를 정수 눈금에 맞춰야 해서, 대표 데이터를 넣어 각 층의 값 분포를 재는 보정 (calibration) 과정이 필요하다. 이미 양자화 정보가 들어 있는 모델 (QAT 로 학습한 모델) 은 그 정보를 그대로 쓴다.</li>\n</ul>\n<p><strong>커널 자동 선택</strong> — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 빠른 구현이 다르다. 빌드 시점에 후보들을 실제로 재보고 가장 빠른 것을 고른다.</p>\n<p><strong>메모리 재사용</strong> — 그래프가 고정돼 있으므로 어떤 텐서가 언제까지 살아 있어야 하는지 미리 알 수 있다. 수명이 겹치지 않는 텐서끼리 같은 메모리를 나눠 쓴다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 대가",
+        "level": 1,
+        "html": "<p>빌드 결과인 엔진은 GPU 아키텍처와 TensorRT 버전에 묶인다. A100 에서 만든 엔진을 T4 에서 그대로 쓸 수 없어, 배포 대상마다 따로 빌드해야 한다. 커널 후보를 실제로 돌려 보며 고르므로 빌드에도 시간이 걸린다.</p>\n<p>입력 크기도 빌드 시점에 정해진다. 가변 길이를 다루려면 허용할 범위를 미리 지정해야 하고, 그 범위를 벗어나는 입력은 처리되지 않는다.</p>\n<ul>\n<li>범위는 최소 · 가장 자주 쓰는 값 · 최대 세 가지로 준다 (optimization profile).</li>\n<li>커널은 가장 자주 쓰는 값에 맞춰 고르므로, 그 크기에서 가장 빠르다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s3",
+        "title": "D) 서빙과의 연결",
+        "level": 1,
+        "html": "<p>Triton 은 TensorRT 엔진을 그대로 로드할 수 있는 백엔드를 갖고 있다. 모델 설정 파일에 입력·출력 이름과 텐서 모양·자료형을 적어 두면 되고, TensorRT 엔진은 이 정보가 빌드 시점에 확정돼 있어서 설정이 단순하다. 여러 요청을 묶어 엔진에 보내는 일은 Triton 의 동적 배치 가 맡는다.</p>\n"
+      }
+    ]
+  },
+  {
+    "id": "fresh47",
+    "title": "Cache",
+    "url": "https://zzong2006.github.io/os/cache",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "두 가지 locality를 소개한 뒤 배열과 연결 리스트를 비교하는 흐름은 어땠나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) Cache ?",
+        "level": 1,
+        "html": "<p>Cache 는 느린 저장소나 계산 결과 앞에 더 빠른 저장 공간을 두어 반복 접근 비용을 줄이는 구조다. OS/architecture 에서는 CPU cache, page cache, disk cache 등이 대표적이다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 왜 빠른가",
+        "level": 1,
+        "html": "<p>Cache 는 locality 를 이용한다.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>Locality</th>\n<th>의미</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Temporal locality</td>\n<td>최근 사용한 데이터가 곧 다시 사용될 가능성</td>\n</tr>\n<tr>\n<td>Spatial locality</td>\n<td>가까운 주소의 데이터가 함께 사용될 가능성</td>\n</tr>\n</tbody>\n</table></div>\n"
+      },
+      {
+        "id": "s2",
+        "title": "B.1) Cache Locality 와 자료구조",
+        "level": 2,
+        "html": "<p>CPU 는 특정 메모리에 접근할 때 그 주소 하나만 가져오지 않고, 근처 주소를 묶은 chunk 를 cache 에 함께 올려둔다. 그래서 다음 접근이 근처 주소이면 메인 메모리까지 가지 않고 cache 에서 바로 읽는다. 접근 패턴이 이 동작과 잘 맞으면 \"cache locality 가 좋다\" 고 한다 (<a href=\"https://stackoverflow.com/questions/12065774/why-does-cache-locality-matter-for-array-performance\" rel=\"noreferrer\" target=\"_blank\">참조</a>).</p>\n<p>Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다. 아래는 두 자료구조의 memory layout 이다.</p>\n<pre><code>Address      Contents       | Address      Contents\nffff 0000    data[0]        | ffff 1000    l_data\nffff 0040    data[1]        |   ....\nffff 0080    data[2]        | ffff 3460    l_data-&gt;next\nffff 00c0    data[3]        |   ....\nffff 0100    data[4]        | ffff 8dc0    l_data-&gt;next-&gt;next\n                            | ffff 8e00    l_data-&gt;next-&gt;next-&gt;next\n                            |   ....\n                            | ffff 8f00    l_data-&gt;next-&gt;next-&gt;next-&gt;next\n</code></pre>\n<p><code>ffff 0000</code> 에 접근할 때 cache 가 <code>ffff 2000</code> 정도까지의 메모리를 함께 올린다고 하자. Array 는 다음 원소들이 모두 이 범위 안에 있어서 cache 에서 바로 읽힌다. Linked list 는 다음 노드가 <code>ffff 3460</code> 처럼 범위 밖에 있어서 매번 메인 메모리에 다녀와야 한다. 그래서 같은 순회라도 array 가 훨씬 빠르고, 이를 array 의 cache locality 가 더 좋다고 말한다.</p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "B.2) Cache Prefetch",
+        "level": 2,
+        "html": "<p>Cache prefetch 는 CPU 가 곧 사용할 것으로 보이는 데이터를 메인 메모리에서 cache 로 미리 올려놓는 방식이다. 위 array 순회처럼 접근 주소가 규칙적으로 증가하면 하드웨어가 이 패턴을 감지해 다음 chunk 를 요청이 오기 전에 가져온다 (<a href=\"https://en.wikipedia.org/wiki/Cache_prefetching\" rel=\"noreferrer\" target=\"_blank\">Cache prefetching - Wikipedia</a>).</p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "C) 주의점",
+        "level": 1,
+        "html": "<p>Cache 는 빠르지만 일관성 문제가 생길 수 있다. 여러 계층에 같은 데이터가 있으면, 어느 copy 가 최신인지 관리해야 한다.</p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "D) Related",
+        "level": 1,
+        "html": "<ul>\n<li>Memory</li>\n</ul>\n"
+      }
+    ]
+  },
+  {
+    "id": "fresh40",
+    "title": "Prompt Compression",
+    "url": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "두 방식의 차이를 이해하고 도입 여부를 판단하기까지 어떤 부분이 도움이 됐나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) 한줄 요약",
+        "level": 1,
+        "html": "<p>Prompt Compression은 LLM에 넣는 prompt를 더 짧게 줄이되, 답변에 필요한 정보는 최대한 남기려는 input 최적화 방법이다. 긴 RAG context나 대화 기록을 그대로 넣으면 Prefill 비용과 input token 비용이 커지므로, 불필요하거나 중복된 token을 제거해 정보 밀도를 높인다.</p>\n<p>대표적인 hard prompt compression 방법이 LLMLingua 다. LLMLingua는 사람이 읽기 좋은 요약을 만드는 것이 아니라, LLM이 답변하는 데 필요한 단서를 남기는 쪽에 가깝다.</p>\n<p>최근 흐름은 단순 token 삭제를 넘어 query-aware RAG compression, generative rewrite, gist token이나 memory slot 같은 representation-level compression, 그리고 실제 serving break-even 평가로 넓어지고 있다. 이 변화는 Prompt Compression Trends - From Token Pruning to Context Engineering에서 따로 정리한다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) Hard Compression과 Soft Compression",
+        "level": 1,
+        "html": "<p>Prompt compression은 크게 두 흐름으로 볼 수 있다.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>구분</th>\n<th>설명</th>\n<th>장점</th>\n<th>단점</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Hard compression</td>\n<td>원본 prompt를 더 짧은 텍스트로 바꿈</td>\n<td>black-box LLM API에 붙이기 쉬움</td>\n<td>문장이 깨지고 정보 손실 가능</td>\n</tr>\n<tr>\n<td>Soft compression</td>\n<td>prompt를 embedding이나 special token으로 압축</td>\n<td>token 절감 폭이 클 수 있음</td>\n<td>target LLM 학습이나 내부 접근이 필요</td>\n</tr>\n</tbody>\n</table></div>\n<p>LLMLingua는 hard compression 쪽이다. 압축 결과가 일반 텍스트이므로 GPT, Claude, hosted open model처럼 내부를 바꿀 수 없는 LLM에도 적용하기 쉽다. 반대로 xRAG는 document embedding을 LLM이 직접 이해하게 만드는 접근이라 token 절감은 더 공격적일 수 있지만, 모델 수정이나 학습이 필요하다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 실무에서 봐야 할 지표",
+        "level": 1,
+        "html": "<p>Prompt compression은 항상 이득이 아니다. compressor를 먼저 실행하는 시간이 있고, 압축 과정에서 중요한 정보가 빠질 수도 있다.</p>\n<p>도입 여부는 아래 지표를 같이 보고 판단해야 한다.</p>\n<ol>\n<li>compression time</li>\n<li>target LLM TTFT</li>\n<li>end-to-end latency</li>\n<li>input token cost</li>\n<li>answer correctness</li>\n<li>citation faithfulness</li>\n<li>compression ratio adherence</li>\n</ol>\n<p>짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.</p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li>Prompt Compression Trends - From Token Pruning to Context Engineering</li>\n<li>LLMLingua</li>\n<li>Prefill</li>\n<li>Retrieval-Augmented Generation</li>\n<li>xRAG</li>\n</ul>\n"
+      }
+    ]
+  },
+  {
+    "id": "fresh47-v2",
+    "title": "Cache",
+    "url": "https://zzong2006.github.io/os/cache",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "locality의 뜻을 먼저 읽고 나니, 왜 배열과 연결 리스트를 비교하는지 자연스럽게 이어지나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) Cache란?",
+        "level": 1,
+        "html": "<p>Cache는 한 번 읽은 데이터나 계산 결과를 저장해 두었다가 필요할 때 빠르게 꺼내 쓸 수 있는 저장 공간이다. 같은 값이 cache에 남아 있으면 원래 저장소에서 다시 읽거나 같은 계산을 반복할 필요가 없다.</p>\n<p>대표적인 예로 CPU cache, page cache, disk cache가 있다.</p>"
+      },
+      {
+        "id": "s1",
+        "title": "B) Cache는 왜 빠른가?",
+        "level": 1,
+        "html": "<p>프로그램은 방금 읽은 데이터를 다시 읽거나, 방금 읽은 데이터와 가까운 주소에 있는 데이터를 이어서 읽는 경향이 있다. 이를 <strong>지역성(locality)</strong>이라고 한다.</p>\n<p>CPU는 메모리에서 데이터를 읽을 때 해당 데이터와 주변 데이터를 함께 cache에 저장한다. 이후 CPU가 같은 데이터나 주변 데이터를 다시 요청할 때 cache에 그 값이 남아 있으면 메인 메모리까지 접근할 필요가 없다.</p>\n<p>Locality는 다음 두 가지로 나뉜다.</p><div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>Locality</th>\n<th>의미</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Temporal locality</td>\n<td>최근 사용한 데이터가 곧 다시 사용될 가능성</td>\n</tr>\n<tr>\n<td>Spatial locality</td>\n<td>가까운 주소의 데이터가 함께 사용될 가능성</td>\n</tr>\n</tbody>\n</table></div>\n"
+      },
+      {
+        "id": "s2",
+        "title": "B.1) 배열과 연결 리스트를 순회할 때의 차이",
+        "level": 2,
+        "html": "<p>그렇다면 데이터를 순서대로 읽기만 하면 spatial locality가 좋을까? 다음에 읽을 데이터가 메모리에서도 가까운 곳에 있는지가 중요하다. (<a href=\"https://stackoverflow.com/questions/12065774/why-does-cache-locality-matter-for-array-performance\" rel=\"noreferrer\" target=\"_blank\">참조</a>)</p>\n<p>배열(array)과 연결 리스트(linked list)를 처음부터 끝까지 순회한다고 해 보자. 배열의 원소는 메모리에 연속으로 저장된다. 반면 연결 리스트에서 다음 노드가 메모리상으로도 바로 옆에 있다는 보장은 없다.</p>\n<p>아래는 두 자료구조의 메모리 배치(memory layout) 예시다.</p>\n<pre><code>Address      Contents       | Address      Contents\nffff 0000    data[0]        | ffff 1000    l_data\nffff 0040    data[1]        |   ....\nffff 0080    data[2]        | ffff 3460    l_data-&gt;next\nffff 00c0    data[3]        |   ....\nffff 0100    data[4]        | ffff 8dc0    l_data-&gt;next-&gt;next\n                            | ffff 8e00    l_data-&gt;next-&gt;next-&gt;next\n                            |   ....\n                            | ffff 8f00    l_data-&gt;next-&gt;next-&gt;next-&gt;next\n</code></pre>\n<p>예를 들어, CPU가 <code>ffff 0000</code>에 접근할 때 <code>ffff 2000</code>까지의 데이터를 cache에 함께 저장한다고 가정하자.</p>\n<ul><li><strong>배열</strong>의 다음 원소인 <code>data[1]</code>은 <code>ffff 0040</code>에 있다. 이 주소는 방금 읽은 범위 안에 있으므로 cache에서 바로 읽을 수 있다.</li>\n<li><strong>연결 리스트</strong>의 다음 노드는 <code>ffff 3460</code>에 있다. 이 주소는 방금 읽은 범위를 벗어나므로 다음 노드를 읽으려면 메인 메모리에 다시 접근해야 한다.</li></ul>\n<p>이 예시에서는 배열의 나머지 원소도 cache에 들어 있지만 연결 리스트의 노드는 서로 떨어져 있다. 배열의 spatial locality가 더 좋아서 같은 수의 원소를 순회할 때 배열 쪽이 더 빠르다.</p>"
+      },
+      {
+        "id": "s3",
+        "title": "B.2) Cache Prefetch",
+        "level": 2,
+        "html": "<p>배열을 순회할 때는 다음에 읽을 주소도 예측하기 쉽다. 위 예시처럼 접근하는 주소가 일정한 간격으로 증가하면 하드웨어는 이 패턴을 감지해 다음에 읽을 데이터를 미리 cache에 가져다 둔다. 이를 cache prefetch라고 한다. (<a href=\"https://en.wikipedia.org/wiki/Cache_prefetching\" rel=\"noreferrer\" target=\"_blank\">Cache prefetching - Wikipedia</a>)</p>"
+      },
+      {
+        "id": "s4",
+        "title": "C) 주의할 점",
+        "level": 1,
+        "html": "<p>여러 계층에 같은 데이터가 저장돼 있으면 일관성 문제가 생길 수 있다. 이때는 어느 계층에 있는 값이 최신인지 관리해야 한다.</p>"
+      },
+      {
+        "id": "s5",
+        "title": "D) Related",
+        "level": 1,
+        "html": "<ul>\n<li>Memory</li>\n</ul>\n"
+      }
+    ],
+    "originalId": "fresh47",
+    "versionName": "구성 수정안"
+  },
+  {
+    "id": "nemotron-cascade",
+    "title": "Nemotron-Cascade — 한 분야씩 차례로 강화학습한 추론 모델",
+    "url": "https://zzong2006.github.io/papers/language_model/nemotron-cascade",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "학습 순서와 평가 결과를 읽으면서 설명이 부족한 곳이나 좋았던 부분을 표시해 주세요.",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "도입",
+        "level": 1,
+        "html": "<p><strong>한 모델에 여러 분야를 차례로 가르쳐도 수학과 코딩 성능은 거의 그대로 남았다.</strong> NVIDIA 연구팀은 이 학습 방식을 Cascade RL이라고 부른다.</p>\n<p><strong>선호도 → 지시 이행 → 수학 → 코딩 → 버그 수정</strong></p>\n<p>선호도를 먼저 학습시킨 이유는 모델이 같은 말을 반복하다가 풀이를 끝내지 못하는 일이 잦았기 때문이다. 연구팀은 사람이 선호할 만한 답변에 높은 점수를 주는 보상 모델을 만들었다. 이 점수로 답변을 쓰는 모델을 강화학습시켰다.</p>\n<ul>\n<li><strong>코딩 강화학습을 시작하기 전부터 정답률이 올랐다.</strong> 14B 모델은 선호도 학습에서 경시 코딩 문제를 한 번도 풀지 않았는데 코딩 정답률이 63.1%에서 72.3%로 올랐다.</li>\n<li><strong>모든 능력이 끝까지 유지되지는 않았다.</strong> 수학 정답률은 수학 학습 직후와 마지막에 모두 83.3%였지만, 선호도 평가 점수는 93.1%에서 89.5%로 떨어졌다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s1",
+        "title": "A) 선호도 학습을 먼저 한 이유",
+        "level": 1,
+        "html": "<p><strong>선호도 학습을 거친 모델은 수학 학습을 더 높은 정답률에서 시작했고, 학습에 필요한 업데이트 횟수도 줄었다.</strong> 연구팀이 처음 시도한 순서와 최종적으로 채택한 순서는 다음과 같다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS5.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.5.2</a></p>\n<ul>\n<li>초기 실험은 수학과 코딩을 먼저 가르친 뒤 선호도와 지시 이행을 학습시켰다.</li>\n<li>최종 모델은 선호도와 지시 이행을 먼저 학습한 뒤 수학과 코딩을 배웠다.</li>\n</ul>\n<p>수학이나 코딩 문제를 풀 때도 답변을 어떻게 쓰느냐에 따라 점수가 달라진다. 풀이를 다 해 놓고도 같은 계산을 여러 번 검토하다가 답변 길이 제한에 걸리면 최종 답을 제출할 수 없다. 코드도 함수의 마지막 몇 줄이 잘리면 테스트를 통과할 수 없다.</p>\n<p>연구팀은 Qwen3 기본 모델에 모범 답안을 따라 쓰는 법을 가르쳤다. 이를 <a href=\"https://zzong2006.github.io/generative_ai/post_training/supervised-fine-tuning\" rel=\"noreferrer\" target=\"_blank\">지도 미세조정(SFT)</a>이라고 한다. 이어서 사람의 선호도를 반영한 강화학습(RLHF)을 했다.</p>\n<ul>\n<li><strong>SFT 직후</strong> — 중소형 모델이 수학 시험(AIME)에서 32K 토큰을 다 쓰고도 답변을 마치지 못한 경우가 15–20%였다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS5.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.5.2</a></li>\n<li><strong>선호도 학습 후</strong> — 짧게 풀 수 있는 문제에서 불필요한 반복이 줄었다. 8B 통합 모델의 코딩 시험에서는 난이도별로 풀이에 쓴 토큰 수가 줄면서 정답률이 올랐다. <a href=\"https://arxiv.org/html/2512.13607v1#S5.F8\" rel=\"noreferrer\" target=\"_blank\">논문 그림 8</a></li>\n</ul>\n<p>14B 모델의 코딩 정답률(LiveCodeBench v6)은 선호도 학습에서 9.2%p 올랐고, 코딩을 직접 학습할 때는 2.4%p 올랐다(72.4% → 74.8%).</p>\n<p>연구팀은 풀이를 끝까지 쓸 수 있게 된 것을 성능이 오른 이유로 꼽는다. 다만 반복을 줄인 효과만 따로 측정한 실험은 없다. <a href=\"https://arxiv.org/html/2512.13607v1#S3.T2\" rel=\"noreferrer\" target=\"_blank\">논문 표 2</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T4\" rel=\"noreferrer\" target=\"_blank\">표 4</a></p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "A.1) 선호도 다음에 지시 이행을 둔 이유",
+        "level": 2,
+        "html": "<p>“숫자 하나만 써 줘”라는 요청에 모델이 정답과 함께 친절한 설명을 붙였다. 설명이 유용하더라도 숫자 하나만 쓰라는 조건은 어겼다.</p>\n<p>14B 모델의 지시 이행 시험(IFEval) 점수는 선호도 학습 직후 69.8%에서 56.2%로 떨어졌다. 바로 다음에 지시 이행을 따로 학습하자 81.3%까지 올랐다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.T5\" rel=\"noreferrer\" target=\"_blank\">논문 표 5</a></p>\n<p>그런데 지시를 엄격히 지키도록 학습시키면 풀이까지 지나치게 짧아져 추론 점수가 일시적으로 떨어질 수 있다. 그래서 연구팀은 그 뒤에 수학과 코딩을 배치했다. 이때는 같은 문제에도 다양한 풀이를 시도하도록 답을 생성할 때의 무작위성(temperature)을 높였다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS5.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.5.2</a></p>\n<p>연구팀은 바로 답하는 방식과 길게 추론하는 방식을 모두 배운 8B 통합 모델에서도 두 단계의 순서를 바꿔 봤다. 지시 이행을 먼저 학습했을 때 결과가 더 나빴다고 보고했다.</p>\n<p><strong>연구팀이 비교한 순서 중에서는 선호도를 먼저 하는 편이 유리했다.</strong> 다섯 단계의 순서를 모두 바꿔 가며 최적의 조합을 찾은 실험은 없었다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS4.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.4.2</a></p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "B) 보상 모델과 GRPO로 선호도를 학습하는 방법",
+        "level": 1,
+        "html": "<p><strong>72B 보상 모델이 답변마다 점수를 매기고, 14B 모델은 그 점수로 학습한다.</strong> 사람이 어느 답을 좋아할지 예측하는 모델과 실제로 답변을 쓰는 모델의 역할이 다르다.</p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "B.1) 답변 두 개를 비교한 기록으로 보상 모델 학습",
+        "level": 2,
+        "html": "<p>같은 질문에 답변 두 개가 있고, 그중 어느 답을 더 선호하는지 기록돼 있다. 연구팀은 공개 데이터와 자체 데이터를 합쳐 이런 답변 쌍 8만 2천 개를 모았다.</p>\n<p>연구팀은 Qwen2.5-72B-Instruct에 점수 하나를 출력하는 층을 붙였다. 이 모델에 질문과 답변 하나를 넣으면 그 답변의 점수가 나온다.</p>\n<p>두 답변을 각각 채점한 뒤, 선호하는 답변이 더 높은 점수를 받도록 이 모델을 학습했다. 이때 두 점수의 차이가 클수록 높은 점수를 받은 답변을 선택할 확률이 커진다고 보는 Bradley–Terry 모형을 썼다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.2</a></p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "B.2) 같은 질문에 쓴 답변 여덟 개로 GRPO 학습",
+        "level": 2,
+        "html": "<p>보상 모델을 만들 때는 선호도 표시가 있는 답변 쌍이 필요했다. 이제부터는 14B 모델이 직접 쓴 답변을 보상 모델이 하나씩 채점한다.</p>\n<ol>\n<li><strong>답변 생성</strong> — SFT를 마친 14B 모델이 같은 질문에 답변을 8개 쓴다.</li>\n<li><strong>채점</strong> — 72B 보상 모델이 질문과 최종 답변을 함께 읽고 각각 점수를 매긴다.</li>\n<li><strong>학습</strong> — 같은 질문에 대한 8개 점수의 평균을 구한다. 각 점수에서 평균을 빼고 표준편차로 나눠, 상대적으로 좋은 답변은 더 자주, 낮은 점수를 받은 답변은 덜 생성하도록 14B 모델을 업데이트한다. 이 방법이 <a href=\"https://zzong2006.github.io/generative_ai/post_training/grpo\" rel=\"noreferrer\" target=\"_blank\">GRPO</a>다.</li>\n</ol>\n<p><strong>같은 5점이라도 다른 답변들이 받은 점수에 따라 학습 방향이 달라진다.</strong> 두 질문에서 각각 답변 8개를 채점했고, 점수의 표준편차는 둘 다 1이라고 가정하자.</p>\n<ul>\n<li>첫 번째 질문에서 평균이 3점이면 5점짜리 답변의 학습 신호는 +2다. 이런 답변이 나올 확률을 높인다.</li>\n<li>두 번째 질문에서 평균이 6점이면 5점짜리 답변의 학습 신호는 −1이다. 이런 답변이 나올 확률을 낮춘다.</li>\n</ul>\n<p>연구팀은 이렇게 모은 답변으로 모델을 한 번만 업데이트하고, 다음 학습에는 새로 생성한 답변을 썼다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS1.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.1.2</a></p>\n"
+      },
+      {
+        "id": "s6",
+        "title": "B.3) 최종 답변만 채점해도 풀이가 짧아진 이유",
+        "level": 2,
+        "html": "<p>선호도 학습에서 답변 길이 상한은 12K 토큰이었다. 추론이 끝났음을 알리는 표시가 있는지에 따라 보상 모델이 읽는 내용이 달라졌다.</p>\n<ul>\n<li><strong>풀이를 마친 경우</strong> — 중간에 어떤 계산을 했든, 질문과 최종 답변만 채점했다.</li>\n<li><strong>풀이 도중에 길이 제한에 걸린 경우</strong> — 최종 답변을 분리할 수 없어 쓰다 만 풀이 전체를 채점했다. 이런 답변은 대체로 낮은 점수를 받았다.</li>\n</ul>\n<p>같은 질문에 답을 끝까지 쓴 쪽이 더 높은 점수를 받으면, 모델은 제한된 길이 안에 답을 마치는 쪽으로 학습한다. 풀이를 한 줄 줄일 때마다 가산점을 줄 필요는 없었다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS3\" rel=\"noreferrer\" target=\"_blank\">논문 §4.3</a></p>\n"
+      },
+      {
+        "id": "s7",
+        "title": "C) 분야마다 다른 채점 기준",
+        "level": 1,
+        "html": "<p>다섯 단계 모두 GRPO를 쓴다. 달라지는 것은 <strong>어떤 답에 높은 점수를 주느냐</strong>다. 각 단계는 직전 단계까지 학습한 모델에서 이어 간다.</p>\n<ol>\n<li><strong>선호도</strong> — 보상 모델이 사람이 선호할 만한 답변에 높은 점수를 준다.</li>\n<li><strong>지시 이행</strong> — 요청한 조건을 지켰는지 확인하고 답변의 질도 평가한다.</li>\n<li><strong>수학</strong> — 최종 답을 정답과 비교한다.</li>\n<li><strong>코딩</strong> — 제출한 코드가 테스트를 모두 통과하는지 확인한다.</li>\n<li><strong>버그 수정</strong> — 다른 LLM이 모델의 수정안과 사람이 작성한 수정안을 비교한다.</li>\n</ol>\n<p>연구팀은 선호도 학습에서 수학과 경시 코딩 문제를 뺐다. 이 두 분야에서는 보상 모델보다 정답 비교와 코드 실행 결과를 더 신뢰할 수 있기 때문이다. 수학 문제를 포함했던 초기 실험에서는 AIME 2025 점수가 2% 떨어졌다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS3.SSS1\" rel=\"noreferrer\" target=\"_blank\">논문 §4.3.1</a></p>\n"
+      },
+      {
+        "id": "s8",
+        "title": "C.1) 지시 이행과 버그 수정의 채점 방식",
+        "level": 2,
+        "html": "<p><strong>지시 이행에서는 규칙만 검사하면 성의 없는 답도 만점을 받는다.</strong></p>\n<ul>\n<li>“300단어 이내로 요약해 줘”라는 요청에 단어 수만 세면, 내용이 엉망인 요약도 통과한다.</li>\n<li>실제로 규칙만 검사한 초기 실험에서는 1단계에서 올린 선호도 점수가 떨어졌다.</li>\n<li>그래서 14B 모델을 학습할 때는 규칙을 어긴 답에 0점을 줬다. 규칙을 지킨 답에는 1점을 주고, 보상 모델이 매긴 점수를 0과 1 사이로 바꿔 더했다. (<a href=\"https://arxiv.org/html/2512.13607v1#S4.SS4.SSS2\" rel=\"noreferrer\" target=\"_blank\">§4.4.2</a>)</li>\n</ul>\n<p><strong>버그 수정에서는 코드를 실행하지 않고 채점한다.</strong></p>\n<ul>\n<li>실제 프로젝트의 코드를 실행하려면 Docker 환경을 수없이 띄워야 해서 학습 문제를 늘리기 어렵다.</li>\n<li>그래서 다른 LLM에게 모델이 고친 코드와 사람이 고친 코드의 뜻이 같은지 묻고, “YES”라고 답할 확률을 점수로 썼다. (<a href=\"https://arxiv.org/html/2512.13607v1#S4.SS7.SSS2\" rel=\"noreferrer\" target=\"_blank\">§4.7.2</a>)</li>\n<li>실행해 본 결과가 아니므로, 점수가 높아도 버그가 정말 사라졌다고 보장하지는 못한다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s9",
+        "title": "C.2) 분야를 나누면 학습하기 편한 이유",
+        "level": 2,
+        "html": "<p>DeepSeek-R1과 Qwen3는 여러 분야의 문제를 섞어 학습했다. 한 묶음을 전부 채점한 뒤 모델을 업데이트하는 방식에서는 채점이 가장 오래 걸리는 문제가 대기 시간을 결정한다. 수학 답안을 금방 채점해도 코드를 실행하는 동안 기다려야 한다.</p>\n<p>연구팀이 코드 1,024개를 채점하는 데 걸린 시간은 평균 1,172초였다. 비동기로 채점해도 416초가 걸렸다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS6.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.6.2</a></p>\n<p>분야를 나누면 수학 학습 중에 코드를 채점할 일이 없다. 답변 길이 상한도 선호도 학습은 12K 토큰, 코딩은 56K 토큰으로 각각 정할 수 있다.</p>\n"
+      },
+      {
+        "id": "s10",
+        "title": "D) 마지막까지 유지된 능력과 떨어진 능력",
+        "level": 1,
+        "html": "<p>연구팀은 단계가 끝날 때마다 모든 분야의 시험을 다시 봤다. 아래 그림은 14B 모델의 점수다. 왼쪽에서 오른쪽으로 학습이 진행되고, 파란 선은 그 분야를 직접 배운 단계다.</p>\n<div class=\"tableWrap\"><svg viewBox=\"0 0 720 488\" role=\"img\" aria-label=\"14B 모델의 학습 단계별 평가 점수. 단위는 퍼센트\" style=\"display:block;min-width:625px;width:100%;font-family:Malgun Gothic,sans-serif;font-size:14px;letter-spacing:0\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"8\" y=\"23\" text-anchor=\"start\" font-size=\"17\" fill=\"#2f353d\" font-weight=\"700\">학습 단계별 평가 점수 (14B, %)</text><text x=\"710\" y=\"23\" text-anchor=\"end\" font-size=\"13\" fill=\"#1e67be\" font-weight=\"500\">파란색은 해당 분야의 학습 구간</text><text x=\"172\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">SFT</text><text x=\"271\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">선호도</text><text x=\"370\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">지시 이행</text><text x=\"469\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">수학</text><text x=\"568\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">코딩</text><text x=\"667\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">버그 수정</text><path stroke=\"#e2e6ea\" d=\"M0 69 H720\"/><rect x=\"172\" y=\"70\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"103\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">선호도</text><text x=\"8\" y=\"123\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">ArenaHard</text><line x1=\"172\" x2=\"271\" y1=\"121.1\" y2=\"96.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"271\" x2=\"370\" y1=\"96.0\" y2=\"100.5\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"100.5\" y2=\"101.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"101.9\" y2=\"101.1\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"101.1\" y2=\"101.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"121.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"111.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">76.9</text><circle cx=\"271\" cy=\"96.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"86.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">93.1</text><circle cx=\"370\" cy=\"100.5\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"90.5\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">90.2</text><circle cx=\"469\" cy=\"101.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"91.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.3</text><circle cx=\"568\" cy=\"101.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"91.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.8</text><circle cx=\"667\" cy=\"101.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"91.6\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.5</text><path stroke=\"#e2e6ea\" d=\"M0 151 H720\"/><rect x=\"271\" y=\"152\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"185\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">지시 이행</text><text x=\"8\" y=\"205\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">IFEval</text><line x1=\"172\" x2=\"271\" y1=\"200.5\" y2=\"221.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"221.6\" y2=\"182.7\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"370\" x2=\"469\" y1=\"182.7\" y2=\"178.0\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"178.0\" y2=\"181.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"181.9\" y2=\"181.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"200.5\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"190.5\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">69.8</text><circle cx=\"271\" cy=\"221.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"211.6\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">56.2</text><circle cx=\"370\" cy=\"182.7\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"172.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">81.3</text><circle cx=\"469\" cy=\"178.0\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"168.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">84.3</text><circle cx=\"568\" cy=\"181.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"171.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.8</text><circle cx=\"667\" cy=\"181.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"171.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.9</text><path stroke=\"#e2e6ea\" d=\"M0 233 H720\"/><rect x=\"370\" y=\"234\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"267\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">수학</text><text x=\"8\" y=\"287\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">AIME 2025</text><line x1=\"172\" x2=\"271\" y1=\"263.7\" y2=\"262.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"262.6\" y2=\"261.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"261.9\" y2=\"260.3\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"469\" x2=\"568\" y1=\"260.3\" y2=\"260.0\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"260.0\" y2=\"260.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"263.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"253.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.1</text><circle cx=\"271\" cy=\"262.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"252.60000000000002\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.8</text><circle cx=\"370\" cy=\"261.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"251.89999999999998\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">82.3</text><circle cx=\"469\" cy=\"260.3\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"250.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">83.3</text><circle cx=\"568\" cy=\"260.0\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"250.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">83.5</text><circle cx=\"667\" cy=\"260.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"250.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">83.3</text><path stroke=\"#e2e6ea\" d=\"M0 315 H720\"/><rect x=\"469\" y=\"316\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"349\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">코딩</text><text x=\"8\" y=\"369\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">LiveCodeBench v6</text><line x1=\"172\" x2=\"271\" y1=\"360.1\" y2=\"345.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"345.9\" y2=\"345.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"345.3\" y2=\"345.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"345.7\" y2=\"342.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"568\" x2=\"667\" y1=\"342.0\" y2=\"342.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"360.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"350.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">63.1</text><circle cx=\"271\" cy=\"345.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"335.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.3</text><circle cx=\"370\" cy=\"345.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"335.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.7</text><circle cx=\"469\" cy=\"345.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"335.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.4</text><circle cx=\"568\" cy=\"342.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"332.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">74.8</text><circle cx=\"667\" cy=\"342.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"332.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">74.6</text><path stroke=\"#e2e6ea\" d=\"M0 397 H720\"/><rect x=\"568\" y=\"398\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"431\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">버그 수정</text><text x=\"8\" y=\"451\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">SWE-bench Verified</text><line x1=\"172\" x2=\"271\" y1=\"437.3\" y2=\"430.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"430.7\" y2=\"431.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"431.3\" y2=\"429.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"429.3\" y2=\"429.4\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"429.4\" y2=\"424.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><circle cx=\"172\" cy=\"437.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"427.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">34.5</text><circle cx=\"271\" cy=\"430.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"420.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">38.8</text><circle cx=\"370\" cy=\"431.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"421.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">38.4</text><circle cx=\"469\" cy=\"429.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"419.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">39.7</text><circle cx=\"568\" cy=\"429.4\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"419.4\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">39.6</text><circle cx=\"667\" cy=\"424.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"414.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">43.1</text></svg></div>\n<p>점수는 논문의 <a href=\"https://arxiv.org/html/2512.13607v1#S3.T2\" rel=\"noreferrer\" target=\"_blank\">표 2</a>와 <a href=\"https://arxiv.org/html/2512.13607v1#S4.T4\" rel=\"noreferrer\" target=\"_blank\">표 4</a>–<a href=\"https://arxiv.org/html/2512.13607v1#S4.T8\" rel=\"noreferrer\" target=\"_blank\">표 8</a>에서 옮겼다.</p>\n<p>파란 선 오른쪽의 회색 선을 보면 그 분야를 배운 뒤 점수가 얼마나 남았는지 알 수 있다.</p>\n<p><strong>수학, 코딩, 지시 이행은 배운 직후와 마지막의 점수 차이가 1%p 미만이었다.</strong></p>\n<ul>\n<li>수학은 배운 직후와 마지막이 모두 83.3%다.</li>\n<li>코딩은 0.2%p 떨어졌다 (74.8% → 74.6%). 마지막 점수는 코딩 모범 답안을 만든 DeepSeek-R1-0528(671B)의 73.3%보다 높다. <a href=\"https://arxiv.org/html/2512.13607v1#S2.T1\" rel=\"noreferrer\" target=\"_blank\">논문 표 1</a></li>\n<li>지시 이행은 0.6%p 올랐다 (81.3% → 81.9%).</li>\n</ul>\n<p>선호도 평가(ArenaHard)에서는 별도의 LLM이 두 모델의 답변을 비교한다. <strong>이 평가 점수는 93.1%에서 89.5%로 떨어졌다.</strong> 하락 폭이 가장 컸던 때는 지시 이행을 배운 직후였다(93.1% → 90.2%).</p>\n<p>14B보다 작은 8B 통합 모델에서는 수학 점수도 1.8%p 떨어졌다 (81.9% → 80.1%). 연구팀은 이런 작은 변화가 대부분 평가할 때마다 생기는 오차와 checkpoint 선택에서 온다고 본다.</p>\n"
+      },
+      {
+        "id": "s11",
+        "title": "D.1) 채점 기준이 서로 충돌할 때",
+        "level": 2,
+        "html": "<p>수학을 배운 뒤 코딩을 학습해도 수학 점수는 거의 그대로였다. 반면 지시 이행을 학습한 뒤에는 선호도 점수가 떨어졌다. 연구팀은 이런 차이를 두 분야의 채점 기준이 얼마나 잘 맞는지로 설명한다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS1.SSS1\" rel=\"noreferrer\" target=\"_blank\">논문 §4.1.1</a></p>\n<ul>\n<li>모범 코드를 따라 쓰는 SFT와 달리 강화학습에서는 모델이 직접 코드를 쓴다. 이때 수학에서 익힌 풀이 습관이 나타날 수 있다. 그 습관 덕분에 테스트를 통과한다면 코딩 학습에서도 보상을 받는다.</li>\n<li>선호도 학습에서 좋은 평가를 받은 자세한 설명은 “숫자 하나만 써 줘”라는 지시를 지킬 때는 오히려 불리하다. 비슷한 질문에 두 단계가 서로 다른 답을 요구한다.</li>\n</ul>\n<p>새 분야를 배우면서 앞서 배운 능력을 크게 잃는 현상을 <a href=\"https://zzong2006.github.io/machine_learning/learning_paradigms/catastrophic-forgetting\" rel=\"noreferrer\" target=\"_blank\">재앙적 망각(catastrophic forgetting)</a>이라고 한다. 이 실험에서 수학 점수가 유지된 이유가 두 분야의 채점 기준 덕분인지 확인하려면, 다른 조건은 그대로 두고 채점 기준만 바꿔 봐야 한다.</p>\n"
+      },
+      {
+        "id": "s12",
+        "title": "E) 학습 순서를 정할 때 확인할 것",
+        "level": 1,
+        "html": "<p><strong>풀이가 길어져 답을 제출하지 못하는 모델이라면 선호도 학습을 먼저 시도해 볼 만하다.</strong> 같은 SFT 모델에서 한쪽은 바로 수학을 학습하고, 다른 한쪽은 선호도를 먼저 학습하게 하면 다음 두 가지를 비교할 수 있다.</p>\n<ol>\n<li><strong>수학 학습을 시작할 때</strong> 정답률과 미완성 답변 비율을 비교한다. 선호도 학습만으로도 더 많은 문제를 끝까지 푸는지 알 수 있다.</li>\n<li><strong>같은 수학 정답률에 도달할 때까지</strong> 필요한 업데이트 횟수를 비교한다. 전체 비용을 따질 때는 선호도 학습에 든 비용도 더한다.</li>\n</ol>\n<p>단계가 끝날 때마다 다른 분야의 점수도 함께 봐야 한다. 선호도 점수만 보면 지시 이행 점수가 13.6%p 떨어진 사실을 놓친다. 반대로 수학 평균이 같아도 예전에 맞히던 문제를 계속 맞히는지는 문제별로 확인해야 한다.</p>\n<p>이 실험은 분야별로 나눠 학습해도 여러 능력을 유지할 수 있음을 보여 준다. 같은 데이터로 모든 분야를 섞어 학습한 대조군이 없어 어느 방식이 더 좋은지는 알 수 없다.</p>\n"
+      },
+      {
+        "id": "s13",
+        "title": "F) 부록: 설정과 세부 실험",
+        "level": 1,
+        "html": ""
+      },
+      {
+        "id": "s14",
+        "title": "F.1) 14B 모델의 단계별 설정",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>단계</th>\n<th>답변 길이 상한</th>\n<th>learning rate</th>\n<th>temperature</th>\n<th>문제당 답 수</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>선호도</td>\n<td>12K</td>\n<td>2e-6</td>\n<td>0.6</td>\n<td>8</td>\n</tr>\n<tr>\n<td>지시 이행</td>\n<td>8K → 16K</td>\n<td>2e-6</td>\n<td>0.6</td>\n<td>8</td>\n</tr>\n<tr>\n<td>수학</td>\n<td>28K → 40K</td>\n<td>2.5e-6</td>\n<td>1.2 → 1.1</td>\n<td>8</td>\n</tr>\n<tr>\n<td>코딩</td>\n<td>56K</td>\n<td>4e-6</td>\n<td>1.0</td>\n<td>8</td>\n</tr>\n<tr>\n<td>버그 수정</td>\n<td>16K</td>\n<td>2.5e-6</td>\n<td>1.0</td>\n<td>16</td>\n</tr>\n</tbody>\n</table></div>\n<ul>\n<li>값은 <a href=\"https://arxiv.org/html/2512.13607v1#A4\" rel=\"noreferrer\" target=\"_blank\">논문 부록 D</a>에서 옮겼다. 화살표는 한 단계 안에서 값을 바꿨다는 뜻이다.</li>\n<li>학습 문제는 수학이 약 1만 4천 개, 코딩이 약 9,800개다.</li>\n<li>앞에서 본 코드 채점 시간은 DGX H100 노드 8대에서 문제 128개에 답을 8개씩 썼을 때의 값이다.</li>\n<li>기본 모델인 <a href=\"https://huggingface.co/Qwen/Qwen3-14B-Base/blob/main/config.json\" rel=\"noreferrer\" target=\"_blank\">Qwen3-14B-Base</a>는 40개 층이고, 은닉 벡터는 5,120차원, attention head는 40개다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s15",
+        "title": "F.2) 시험 조건",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>시험</th>\n<th>평가 내용</th>\n<th>문제 수</th>\n<th>문제당 답 수</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ArenaHard</td>\n<td>기준 모델보다 나은 답인지 LLM이 판정</td>\n<td>500</td>\n<td>논문에 없음</td>\n</tr>\n<tr>\n<td>IFEval</td>\n<td>요청의 조건을 모두 지킨 비율</td>\n<td>541</td>\n<td>8</td>\n</tr>\n<tr>\n<td>AIME 2025</td>\n<td>수학 경시 문제 정답률</td>\n<td>30</td>\n<td>64</td>\n</tr>\n<tr>\n<td>LiveCodeBench v6</td>\n<td>코딩 문제 정답률</td>\n<td>454</td>\n<td>8</td>\n</tr>\n<tr>\n<td>SWE-bench Verified</td>\n<td>실제 버그를 해결한 비율</td>\n<td>500</td>\n<td>4</td>\n</tr>\n</tbody>\n</table></div>\n<p>문제당 답을 여러 번 쓰게 한 뒤 정답률을 평균했다. 8번 중 2번 맞혔다면 그 문제의 점수는 25%다. (<a href=\"https://arxiv.org/html/2512.13607v1#A2\" rel=\"noreferrer\" target=\"_blank\">논문 부록 B</a>)</p>\n"
+      },
+      {
+        "id": "s16",
+        "title": "F.3) 버그 수정 채점 방법 비교",
+        "level": 2,
+        "html": "<p>연구팀은 버그 수정을 채점하는 두 방법을 비교했다. 버그가 있을 만한 파일 네 개를 주고 고치게 했을 때 해결한 비율이다.</p>\n<ul>\n<li>학습 전: 38.8%</li>\n<li>사람이 고친 코드와 글자가 얼마나 비슷한지로 채점: 41.2%</li>\n<li>뜻이 얼마나 비슷한지로 채점: 42.3%</li>\n</ul>\n<p>수학과 코딩을 배우기 전의 14B 모델로 한 실험이라 최종 모델의 점수(43.1%)와 바로 비교할 수 없다. (<a href=\"https://arxiv.org/html/2512.13607v1#S7.T12\" rel=\"noreferrer\" target=\"_blank\">표 12</a>)</p>\n"
+      },
+      {
+        "id": "s17",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li>Boxin Wang 외, <a href=\"https://arxiv.org/abs/2512.13607\" rel=\"noreferrer\" target=\"_blank\">Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models</a>. 2025년 12월 공개, <a href=\"https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/\" rel=\"noreferrer\" target=\"_blank\">NeurIPS 2026 Best Paper</a>.</li>\n<li><a href=\"https://research.nvidia.com/labs/nemotron/nemotron-cascade/\" rel=\"noreferrer\" target=\"_blank\">NVIDIA 연구팀의 모델과 학습 데이터</a></li>\n</ul>\n"
+      }
+    ]
+  },
+  {
+    "id": "nemotron-cascade-v2",
+    "title": "Nemotron-Cascade — 코딩을 학습한 뒤에도 수학을 잘할까?",
+    "url": "https://zzong2006.github.io/papers/language_model/nemotron-cascade",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "선호도 학습과 코딩 정답률의 관계가 이해됐나요? 설명 순서가 좋았거나 흐름이 끊긴 구절을 표시해 주세요.",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "도입",
+        "level": 1,
+        "html": "<p>수학 문제로 강화학습을 마친 모델이 있다고 하자. 이제 이 모델에 코딩 문제만 풀게 하고, 제출한 코드가 테스트를 통과하면 보상을 준다. 코딩 학습을 마친 뒤 같은 수학 문제를 다시 풀게 하면 정답률은 어떻게 달라질까?</p>\n<p>NVIDIA의 <strong>Nemotron-Cascade-14B-Thinking</strong>은 코딩을 학습한 뒤에도 <strong>수학 정답률이 거의 그대로였다.</strong> 수학 경시 대회인 AIME 2025의 정답률은 수학 학습 직후 83.3%, 코딩 학습 직후 83.5%, 버그 수정까지 학습한 뒤엔 83.3%였다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.T6\" rel=\"noreferrer\" target=\"_blank\">논문 표 6</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T7\" rel=\"noreferrer\" target=\"_blank\">표 7</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T8\" rel=\"noreferrer\" target=\"_blank\">표 8</a></p>\n<p>NVIDIA 연구팀은 이처럼 한 분야의 강화학습을 마친 모델로 다음 분야의 강화학습을 이어 가는 방식을 <strong>Cascade RL</strong>이라고 부른다. Nemotron-Cascade는 이 방식으로 학습한 모델이다.</p>\n<p>그런데 코딩 정답률이 가장 많이 오른 시점은 따로 있었다. <strong>사람이 어떤 답변을 선호하는지 학습한 직후</strong>였다. 이때 모델은 경시 코딩 문제를 하나도 풀지 않았다. 어떻게 이런 결과가 나왔을까?</p>\n"
+      },
+      {
+        "id": "s9",
+        "title": "A) 강화학습을 왜 분야별로 나눴을까?",
+        "level": 1,
+        "html": "<p>수학 문제와 코딩 문제를 같은 batch에 넣어 학습한다고 생각해 보자. 수학은 모델이 제출한 최종 답을 정답과 비교하면 된다. 코딩은 모델이 작성한 코드를 실행하고 테스트 결과까지 확인해야 한다.</p>\n<p>batch 전체의 채점이 끝나야 모델을 업데이트할 수 있다면, 수학 답안을 먼저 채점해도 코드 실행이 끝날 때까지 기다려야 한다.</p>\n<p>실제로 연구팀은 DGX H100 노드 8대에서 코딩 문제 128개에 대해 답변을 8개씩 생성했다. 이렇게 생성한 코드 1,024개를 채점하는 데 평균 1,172초가 걸렸다. 비동기로 채점해도 416초가 걸렸다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS6.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.6.2</a></p>\n<p>DeepSeek-R1과 Qwen3는 여러 분야의 문제를 섞어 학습했다. Nemotron-Cascade는 분야별로 학습 단계를 나눴다. 이렇게 하면 수학을 학습하는 동안 코드 채점을 기다릴 일이 없다. 답변 길이도 선호도 학습에서는 최대 12K 토큰, 코딩에서는 최대 56K 토큰처럼 분야에 맞게 설정할 수 있다.</p>\n<p>연구팀은 먼저 Qwen3 기본 모델이 모범 답변을 따라 생성하도록 <a href=\"https://zzong2006.github.io/generative_ai/post_training/supervised-fine-tuning\" rel=\"noreferrer\" target=\"_blank\">지도 미세조정(SFT)</a>을 했다. 이후 14B 모델의 강화학습은 다음 순서로 진행했다.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>순서</th>\n<th>학습 단계</th>\n<th>보상을 정하는 기준</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>선호도(RLHF)</td>\n<td>보상 모델이 예측한 사용자의 답변 선호도</td>\n</tr>\n<tr>\n<td>2</td>\n<td>지시 이행</td>\n<td>사용자가 제시한 조건의 충족 여부와 답변의 질</td>\n</tr>\n<tr>\n<td>3</td>\n<td>수학</td>\n<td>최종 답이 정답과 일치하는지 여부</td>\n</tr>\n<tr>\n<td>4</td>\n<td>코딩</td>\n<td>제출한 코드가 테스트를 모두 통과하는지 여부</td>\n</tr>\n<tr>\n<td>5</td>\n<td>버그 수정</td>\n<td>모델이 작성한 수정안과 사람이 작성한 수정안이 의미상 얼마나 유사한지</td>\n</tr>\n</tbody>\n</table></div>\n<p>분야마다 채점 기준은 다르지만 학습 방법은 같다. 다섯 단계 모두 같은 질문에 대해 모델이 생성한 답변들을 서로 비교해 학습하는 <a href=\"https://zzong2006.github.io/generative_ai/post_training/grpo\" rel=\"noreferrer\" target=\"_blank\">GRPO</a>를 사용했다. 각 단계가 끝나면 그때까지 학습한 모델로 다음 단계를 시작한다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 선호도를 학습했는데 코딩 정답률은 왜 올랐을까?",
+        "level": 1,
+        "html": "<p>14B 모델의 LiveCodeBench v6 정답률을 단계별로 비교해 보자.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>학습 단계</th>\n<th style=\"text-align:right\">학습 전</th>\n<th style=\"text-align:right\">학습 후</th>\n<th style=\"text-align:right\">정답률 변화</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>선호도</td>\n<td style=\"text-align:right\">63.1%</td>\n<td style=\"text-align:right\">72.3%</td>\n<td style=\"text-align:right\">+9.2%p</td>\n</tr>\n<tr>\n<td>코딩</td>\n<td style=\"text-align:right\">72.4%</td>\n<td style=\"text-align:right\">74.8%</td>\n<td style=\"text-align:right\">+2.4%p</td>\n</tr>\n</tbody>\n</table></div>\n<p>선호도 학습 직후 72.3%였던 정답률은 지시 이행과 수학을 거쳐 코딩 학습 직전에 72.4%가 됐다. <a href=\"https://arxiv.org/html/2512.13607v1#S3.T2\" rel=\"noreferrer\" target=\"_blank\">논문 표 2</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T4\" rel=\"noreferrer\" target=\"_blank\">표 4</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T6\" rel=\"noreferrer\" target=\"_blank\">표 6</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T7\" rel=\"noreferrer\" target=\"_blank\">표 7</a></p>\n<p>연구팀은 선호도 학습 데이터에서 수학과 경시 코딩 문제를 제외했다. 이 두 분야에서는 사람이 선호할 만한 답변인지 예측하는 것보다 정답을 비교하거나 코드를 실행하는 편이 더 정확하다고 봤기 때문이다. 초기 실험에서 선호도 학습에 수학 문제를 포함했을 때는 AIME 2025 점수가 2% 하락했다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS3.SSS1\" rel=\"noreferrer\" target=\"_blank\">논문 §4.3.1</a></p>\n<p>그렇다면 코딩 문제를 직접 학습하기 전에 정답률이 9.2%p나 오른 이유는 무엇일까?</p>\n"
+      },
+      {
+        "id": "s6",
+        "title": "B.1) 풀이를 마치지 못하면 정답도 제출할 수 없다",
+        "level": 2,
+        "html": "<p>모델이 풀이 방법을 알아도 같은 계산을 여러 번 검토하다가 답변 길이 제한에 걸리면 최종 답을 제출하지 못한다. 코딩 문제에서도 함수의 마지막 몇 줄이 잘리면 테스트를 통과할 수 없다.</p>\n<p>연구팀은 SFT를 마친 중소형 모델에 AIME 문제를 풀게 했다. 답변 길이를 32K 토큰으로 제한하자 <strong>전체 답변의 15–20%가 풀이 도중에 끊겼다.</strong> <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS5.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.5.2</a></p>\n<p>선호도 학습에서는 답변 길이를 12K 토큰으로 제한했다. 이때 모델이 풀이를 끝냈는지에 따라 보상 모델에 입력하는 내용이 달라진다.</p>\n<ol>\n<li><strong>풀이를 마친 경우</strong>에는 추론 종료 표시 뒤에 있는 최종 답변과 질문만 보상 모델에 입력한다.</li>\n<li><strong>풀이 도중 길이 제한에 걸린 경우</strong>에는 추론 종료 표시가 없어 최종 답변을 분리할 수 없다. 이때는 작성하다 만 풀이 전체를 입력한다.</li>\n</ol>\n<p>보상 모델은 미완성 답변에 대체로 낮은 점수를 줬다. 덕분에 답변 길이에 따라 가산점을 따로 주지 않아도 모델은 제한된 토큰 안에서 풀이를 마치고 최종 답을 제출하는 쪽으로 학습했다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS3\" rel=\"noreferrer\" target=\"_blank\">논문 §4.3</a></p>\n<p>선호도 학습 후에는 짧게 풀 수 있는 문제에서 불필요한 반복이 줄었다. 8B 통합 모델의 코딩 평가에서도 난이도별로 풀이에 사용한 토큰 수가 줄면서 정답률이 올랐다. <a href=\"https://arxiv.org/html/2512.13607v1#S5.F8\" rel=\"noreferrer\" target=\"_blank\">논문 그림 8</a></p>\n<p>연구팀은 모델이 풀이를 끝까지 작성할 수 있게 된 것을 정답률이 오른 이유로 꼽았다. 다만 <strong>14B 모델의 정답률 상승분 9.2%p 중 반복을 줄인 효과가 얼마인지는 따로 측정하지 않았다.</strong></p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "B.2) 답변 두 개를 비교한 기록으로 보상 모델을 어떻게 학습할까?",
+        "level": 2,
+        "html": "<p>선호도 학습에는 두 모델이 필요하다. 14B 모델은 사용자의 질문에 답변을 생성하고, 72B 보상 모델은 사람이 그 답변을 얼마나 선호할지 점수로 나타낸다.</p>\n<p>보상 모델의 학습 데이터는 같은 질문에 대한 답변 두 개와 어느 쪽을 더 선호하는지 나타내는 label로 구성된다. 연구팀은 공개 데이터와 자체 데이터에서 이런 답변 쌍을 총 82,000개 모았다.</p>\n<p>연구팀은 Qwen2.5-72B-Instruct에 선호도 점수 하나를 출력하는 layer를 추가했다. 같은 질문에 두 답변을 하나씩 짝지어 입력하면 답변별로 점수가 나온다.</p>\n<p>이때 사용한 Bradley–Terry 모형에서는 두 답변의 점수 차이가 클수록 사람이 점수가 높은 쪽을 선택할 확률도 커진다고 가정한다. 연구팀은 실제로 선호한다고 표시된 답변의 점수가 더 높아지도록 보상 모델을 학습했다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.2</a></p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "B.3) 같은 5점이라도 학습 방향이 달라지는 이유",
+        "level": 2,
+        "html": "<p>이제 학습을 마친 72B 보상 모델로 14B 모델이 생성한 답변을 채점할 수 있다. GRPO에서는 같은 질문에 대한 다른 답변들과 비교해 각 답변의 점수가 얼마나 높은지 계산한다.</p>\n<ol>\n<li>SFT를 마친 14B 모델이 같은 질문에 대해 답변을 8개 생성한다.</li>\n<li>72B 보상 모델이 각 답변에 점수를 매긴다.</li>\n<li>8개 점수의 평균과 표준 편차를 구한다. 각 답변의 점수에서 평균을 뺀 뒤 표준 편차로 나눈다.</li>\n<li>이 값이 양수인 답변은 생성할 확률을 높이고, 음수인 답변은 생성할 확률을 낮추는 방향으로 14B 모델을 업데이트한다.</li>\n</ol>\n<p>예를 들어, 서로 다른 두 질문에 대해 답변을 8개씩 생성했다고 하자. 두 질문 모두 답변 점수의 표준 편차가 1이고, 각 질문에서 5점을 받은 답변이 하나씩 있다.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>질문</th>\n<th style=\"text-align:right\">답변 8개의 평균 점수</th>\n<th style=\"text-align:right\">5점을 받은 답변의 계산 결과</th>\n<th>학습 방향</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>첫 번째 질문</td>\n<td style=\"text-align:right\">3점</td>\n<td style=\"text-align:right\">(5 − 3) / 1 = +2</td>\n<td>생성 확률을 높인다</td>\n</tr>\n<tr>\n<td>두 번째 질문</td>\n<td style=\"text-align:right\">6점</td>\n<td style=\"text-align:right\">(5 − 6) / 1 = −1</td>\n<td>생성 확률을 낮춘다</td>\n</tr>\n</tbody>\n</table></div>\n<p>첫 번째 질문에서는 5점이 평균보다 2점 높지만, 두 번째 질문에서는 평균보다 1점 낮다. 두 답변의 점수가 같아도 학습 방향이 달라지는 이유다.</p>\n<p>연구팀은 이렇게 생성한 답변으로 모델을 한 번만 업데이트했다. 다음 업데이트에는 새로 학습한 모델이 생성한 답변을 사용했다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS1.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.1.2</a></p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 선호도 다음에 지시 이행을 학습한 이유",
+        "level": 1,
+        "html": "<p>사람이 선호할 만한 답변을 생성하는 모델이라면 사용자의 지시도 잘 따를까?</p>\n<p>예를 들어, 사용자가 “숫자 하나만 써 줘”라고 요청했는데 모델이 정답과 함께 자세한 풀이를 작성했다고 하자. 풀이가 유용하더라도 숫자 하나만 쓰라는 조건은 지키지 못했다.</p>\n<p>14B 모델의 지시 이행 평가(IFEval) 점수는 선호도 학습 전 69.8%에서 학습 후 56.2%로 <strong>13.6%p 하락</strong>했다. 바로 다음 단계에서 지시 이행을 학습하자 81.3%로 올랐다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.T4\" rel=\"noreferrer\" target=\"_blank\">논문 표 4</a> · <a href=\"https://arxiv.org/html/2512.13607v1#S4.T5\" rel=\"noreferrer\" target=\"_blank\">표 5</a></p>\n"
+      },
+      {
+        "id": "s8",
+        "title": "C.1) 지시를 지켰다면 좋은 답변일까?",
+        "level": 2,
+        "html": "<p>이번에는 “300단어 이내로 요약해 줘”라는 요청을 생각해 보자. 단어 수만 검사하면 요약의 질이 아무리 낮아도 300단어를 넘지 않는 한 만점을 받는다.</p>\n<p>연구팀이 초기에 지시 이행 여부만으로 보상을 줬을 때도 앞 단계에서 높아진 선호도 평가 점수가 떨어졌다. 그래서 14B 모델을 학습할 때는 지시를 지킨 답변끼리도 점수에 차이를 뒀다.</p>\n<ul>\n<li>조건을 하나라도 어기면 0점을 준다.</li>\n<li>조건을 모두 지키면 기본 1점을 준다. 여기에 앞서 학습한 보상 모델의 점수를 0과 1 사이의 값으로 변환해 더한다.</li>\n</ul>\n<p>따라서 300단어 이내로 작성한 두 요약문 중에서는 보상 모델이 더 좋은 평가를 내린 요약문이 높은 점수를 받는다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS4.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.4.2</a></p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "C.2) 수학과 코딩은 왜 그 뒤에 학습했을까?",
+        "level": 2,
+        "html": "<p>초기 실험에서는 수학과 코딩을 먼저 학습한 뒤 선호도와 지시 이행을 학습했다. 그런데 선호도를 먼저 학습한 모델은 SFT 직후의 모델보다 수학 정답률이 높은 상태에서 수학 학습을 시작했다. 수학 학습에 필요한 업데이트 횟수도 줄었다.</p>\n<p>한편 지시 이행을 학습하면 풀이가 지나치게 짧아져 추론 평가 점수가 일시적으로 떨어질 수 있다. 연구팀은 지시 이행 다음에 수학과 코딩을 학습하면서 temperature를 높였다. 같은 문제에 대해 모델이 다양한 풀이를 시도할 수 있게 한 것이다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS5.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.5.2</a></p>\n<p>바로 답하는 방식과 길게 추론하는 방식을 모두 학습한 8B 통합 모델에서는 선호도와 지시 이행의 순서도 바꿔 봤다. 지시 이행을 먼저 학습했을 때 결과가 더 나빴다. 다만 연구팀이 다섯 단계의 순서를 모두 바꿔 가며 비교한 것은 아니므로, 이 순서가 항상 최적이라고 볼 수는 없다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS4.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.4.2</a></p>\n"
+      },
+      {
+        "id": "s10",
+        "title": "D) 다음 분야를 학습하면 이전 성능은 얼마나 유지될까?",
+        "level": 1,
+        "html": "<p>새로운 분야를 학습하면서 이전에 학습한 능력을 크게 잃는 현상을 <a href=\"https://zzong2006.github.io/machine_learning/learning_paradigms/catastrophic-forgetting\" rel=\"noreferrer\" target=\"_blank\">재앙적 망각(catastrophic forgetting)</a>이라고 한다. Cascade RL에서는 한 단계가 끝나면 다음 분야의 문제로 학습하므로, 이전 분야의 성능이 유지되는지도 확인해야 한다.</p>\n<p>연구팀은 각 단계가 끝날 때마다 모든 분야를 다시 평가했다. 아래 그림은 14B 모델의 평가 결과다. 각 행에서 파란 선은 해당 분야를 직접 학습한 구간이다. <strong>파란 선의 끝점과 맨 오른쪽 점을 비교하면 그 분야를 학습한 직후와 전체 학습을 마친 뒤의 점수 차이를 알 수 있다.</strong></p>\n<div class=\"tableWrap\"><svg viewBox=\"0 0 720 488\" role=\"img\" aria-label=\"14B 모델의 학습 단계별 평가 점수. 단위는 퍼센트\" style=\"display:block;min-width:625px;width:100%;font-family:Malgun Gothic,sans-serif;font-size:14px;letter-spacing:0\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"8\" y=\"23\" text-anchor=\"start\" font-size=\"17\" fill=\"#2f353d\" font-weight=\"700\">학습 단계별 평가 점수 (14B, %)</text><text x=\"710\" y=\"23\" text-anchor=\"end\" font-size=\"13\" fill=\"#1e67be\" font-weight=\"500\">파란색은 해당 분야의 학습 구간</text><text x=\"172\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">SFT</text><text x=\"271\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">선호도</text><text x=\"370\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">지시 이행</text><text x=\"469\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">수학</text><text x=\"568\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">코딩</text><text x=\"667\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2f353d\" font-weight=\"500\">버그 수정</text><path stroke=\"#e2e6ea\" d=\"M0 69 H720\"/><rect x=\"172\" y=\"70\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"103\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">선호도</text><text x=\"8\" y=\"123\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">ArenaHard</text><line x1=\"172\" x2=\"271\" y1=\"121.1\" y2=\"96.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"271\" x2=\"370\" y1=\"96.0\" y2=\"100.5\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"100.5\" y2=\"101.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"101.9\" y2=\"101.1\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"101.1\" y2=\"101.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"121.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"111.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">76.9</text><circle cx=\"271\" cy=\"96.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"86.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">93.1</text><circle cx=\"370\" cy=\"100.5\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"90.5\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">90.2</text><circle cx=\"469\" cy=\"101.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"91.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.3</text><circle cx=\"568\" cy=\"101.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"91.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.8</text><circle cx=\"667\" cy=\"101.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"91.6\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">89.5</text><path stroke=\"#e2e6ea\" d=\"M0 151 H720\"/><rect x=\"271\" y=\"152\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"185\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">지시 이행</text><text x=\"8\" y=\"205\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">IFEval</text><line x1=\"172\" x2=\"271\" y1=\"200.5\" y2=\"221.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"221.6\" y2=\"182.7\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"370\" x2=\"469\" y1=\"182.7\" y2=\"178.0\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"178.0\" y2=\"181.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"181.9\" y2=\"181.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"200.5\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"190.5\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">69.8</text><circle cx=\"271\" cy=\"221.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"211.6\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">56.2</text><circle cx=\"370\" cy=\"182.7\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"172.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">81.3</text><circle cx=\"469\" cy=\"178.0\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"168.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">84.3</text><circle cx=\"568\" cy=\"181.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"171.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.8</text><circle cx=\"667\" cy=\"181.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"171.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.9</text><path stroke=\"#e2e6ea\" d=\"M0 233 H720\"/><rect x=\"370\" y=\"234\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"267\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">수학</text><text x=\"8\" y=\"287\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">AIME 2025</text><line x1=\"172\" x2=\"271\" y1=\"263.7\" y2=\"262.6\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"262.6\" y2=\"261.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"261.9\" y2=\"260.3\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"469\" x2=\"568\" y1=\"260.3\" y2=\"260.0\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"260.0\" y2=\"260.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"263.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"253.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.1</text><circle cx=\"271\" cy=\"262.6\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"252.60000000000002\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">81.8</text><circle cx=\"370\" cy=\"261.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"251.89999999999998\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">82.3</text><circle cx=\"469\" cy=\"260.3\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"250.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">83.3</text><circle cx=\"568\" cy=\"260.0\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"250.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">83.5</text><circle cx=\"667\" cy=\"260.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"250.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">83.3</text><path stroke=\"#e2e6ea\" d=\"M0 315 H720\"/><rect x=\"469\" y=\"316\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"349\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">코딩</text><text x=\"8\" y=\"369\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">LiveCodeBench v6</text><line x1=\"172\" x2=\"271\" y1=\"360.1\" y2=\"345.9\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"345.9\" y2=\"345.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"345.3\" y2=\"345.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"345.7\" y2=\"342.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><line x1=\"568\" x2=\"667\" y1=\"342.0\" y2=\"342.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><circle cx=\"172\" cy=\"360.1\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"350.1\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">63.1</text><circle cx=\"271\" cy=\"345.9\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"335.9\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.3</text><circle cx=\"370\" cy=\"345.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"335.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.7</text><circle cx=\"469\" cy=\"345.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"335.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">72.4</text><circle cx=\"568\" cy=\"342.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"332.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">74.8</text><circle cx=\"667\" cy=\"342.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"332.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">74.6</text><path stroke=\"#e2e6ea\" d=\"M0 397 H720\"/><rect x=\"568\" y=\"398\" width=\"99\" height=\"81\" fill=\"#e8f2fe\"/><text x=\"8\" y=\"431\" text-anchor=\"start\" font-size=\"15\" fill=\"#2f353d\" font-weight=\"700\">버그 수정</text><text x=\"8\" y=\"451\" text-anchor=\"start\" font-size=\"12\" fill=\"#576370\" font-weight=\"500\">SWE-bench Verified</text><line x1=\"172\" x2=\"271\" y1=\"437.3\" y2=\"430.7\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"271\" x2=\"370\" y1=\"430.7\" y2=\"431.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"370\" x2=\"469\" y1=\"431.3\" y2=\"429.3\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"469\" x2=\"568\" y1=\"429.3\" y2=\"429.4\" stroke=\"#9aa5b0\" stroke-width=\"2\"/><line x1=\"568\" x2=\"667\" y1=\"429.4\" y2=\"424.0\" stroke=\"#1e67be\" stroke-width=\"4\"/><circle cx=\"172\" cy=\"437.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"172\" y=\"427.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">34.5</text><circle cx=\"271\" cy=\"430.7\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"271\" y=\"420.7\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">38.8</text><circle cx=\"370\" cy=\"431.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"370\" y=\"421.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">38.4</text><circle cx=\"469\" cy=\"429.3\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"469\" y=\"419.3\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">39.7</text><circle cx=\"568\" cy=\"429.4\" r=\"5\" fill=\"#8896a3\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"568\" y=\"419.4\" text-anchor=\"middle\" font-size=\"14\" fill=\"#3c4653\" font-weight=\"500\">39.6</text><circle cx=\"667\" cy=\"424.0\" r=\"5\" fill=\"#1e67be\" stroke=\"white\" stroke-width=\"1.5\"/><text x=\"667\" y=\"414.0\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1e67be\" font-weight=\"700\">43.1</text></svg></div>\n<p>출처는 논문의 <a href=\"https://arxiv.org/html/2512.13607v1#S3.T2\" rel=\"noreferrer\" target=\"_blank\">표 2</a>와 <a href=\"https://arxiv.org/html/2512.13607v1#S4.T4\" rel=\"noreferrer\" target=\"_blank\">표 4</a>–<a href=\"https://arxiv.org/html/2512.13607v1#S4.T8\" rel=\"noreferrer\" target=\"_blank\">표 8</a>이다.</p>\n<p>수학, 코딩, 지시 이행은 모두 학습 직후와 마지막 평가의 점수 차이가 1%p 미만이었다.</p>\n<ul>\n<li><strong>수학</strong>은 앞에서 본 것처럼 두 시점 모두 83.3%였다.</li>\n<li><strong>코딩</strong>은 74.8%에서 74.6%로 0.2%p 하락했다. 최종 정답률은 코딩 SFT에 사용할 모범 답안을 생성한 DeepSeek-R1-0528(671B)의 73.3%보다 높았다. <a href=\"https://arxiv.org/html/2512.13607v1#S2.T1\" rel=\"noreferrer\" target=\"_blank\">논문 표 1</a></li>\n<li><strong>지시 이행</strong>은 81.3%에서 81.9%로 0.6%p 상승했다.</li>\n</ul>\n<p>점수 하락 폭이 가장 큰 분야는 <strong>선호도</strong>였다. ArenaHard에서는 별도의 LLM이 두 모델의 답변을 비교한다. 선호도 학습 직후 93.1%였던 점수가 지시 이행 학습 직후 90.2%로 떨어졌고, 마지막 평가에서는 89.5%였다.</p>\n<p>8B 통합 모델에서는 수학 정답률도 81.9%에서 80.1%로 1.8%p 하락했다. 연구팀은 평가를 반복할 때 생기는 편차와 checkpoint 선택이 이런 작은 점수 차이의 상당 부분을 설명한다고 봤다.</p>\n"
+      },
+      {
+        "id": "s11",
+        "title": "D.1) 수학과 코딩, 선호도와 지시 이행은 무엇이 달랐을까?",
+        "level": 2,
+        "html": "<p>연구팀은 <strong>앞 단계에서 높은 보상을 받은 행동이 다음 단계에서도 유리한지</strong>에 주목했다.</p>\n<p>코딩 문제의 모범 답안을 따라 작성하는 SFT와 달리, 강화학습에서는 모델이 직접 코드를 생성한다. 수학 문제를 풀면서 익힌 풀이 방식을 코딩 문제에도 적용할 수 있다. 그 결과 코드가 테스트를 통과하면 코딩 학습에서도 같은 풀이 방식에 보상을 받는다.</p>\n<p>선호도와 지시 이행은 같은 질문에 대해 서로 다른 답변에 높은 점수를 줄 수 있다. 앞에서 본 “숫자 하나만 써 줘”라는 요청이 그 예다. 자세한 풀이를 덧붙이면 선호도 평가에서는 유리할 수 있지만 지시 이행 평가에서는 조건을 어긴 답변이 된다.</p>\n<p>이는 연구팀의 해석이다. 실제로 수학 정답률이 유지된 원인이 보상 기준에 있는지 확인하려면, 다른 조건을 고정하고 보상 기준만 바꿔 비교해야 한다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS1.SSS1\" rel=\"noreferrer\" target=\"_blank\">논문 §4.1.1</a></p>\n"
+      },
+      {
+        "id": "s12",
+        "title": "E) 학습 순서를 바꾼 효과를 어떻게 비교할까?",
+        "level": 1,
+        "html": "<p>풀이가 길어져 최종 답을 제출하지 못하는 모델이라면 선호도 학습을 먼저 시도해 볼 만하다. 이때 같은 SFT checkpoint로 두 실험을 시작한다. 한쪽은 바로 수학을 학습하고, 다른 한쪽은 선호도를 학습한 뒤 수학을 학습한다.</p>\n<ol>\n<li><strong>수학 학습을 시작하기 직전</strong>에 두 모델의 정답률과 미완성 답변 비율을 비교한다. 선호도 학습을 거친 모델이 실제로 더 많은 문제에서 최종 답까지 작성했는지 확인할 수 있다.</li>\n<li><strong>같은 수학 정답률에 도달할 때까지</strong> 각 모델을 몇 번 업데이트했는지 비교한다. 전체 학습 비용을 비교할 때는 선호도 학습에 든 비용도 포함한다.</li>\n</ol>\n<p>각 단계에서 학습한 분야의 점수만 확인하면 선호도 학습 직후 IFEval 점수가 13.6%p 하락한 사실을 놓치게 된다. 그렇다고 평균 정답률만 비교해도 충분할까?</p>\n<p>처음에 살펴본 14B 모델의 수학 정답률은 수학 학습 직후에도, 버그 수정 학습 직후에도 83.3%였다. <strong>두 시점에 같은 문제를 맞혔는지</strong>까지 확인하려면 문제별 결과를 비교해야 한다.</p>\n<p>이 실험에서는 여러 분야를 차례로 학습한 뒤에도 수학과 코딩 정답률이 거의 그대로 유지됐다. 다만 같은 데이터를 섞어서 학습한 대조군이 없어 두 방식 중 어느 쪽이 더 좋은지는 판단하기 어렵다.</p>\n"
+      },
+      {
+        "id": "s13",
+        "title": "F) 부록",
+        "level": 1,
+        "html": "<p>학습할 때와 평가할 때는 한 문제에 대해 생성하는 답변 수가 다를 수 있다. 예를 들어, 14B 모델은 수학을 학습할 때 문제당 답변을 8개씩 생성했고, AIME 2025로 평가할 때는 64개씩 생성했다.</p>\n"
+      },
+      {
+        "id": "s14",
+        "title": "F.1) 14B 모델의 단계별 학습 설정",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>학습 단계</th>\n<th>최대 답변 길이</th>\n<th>learning rate</th>\n<th>temperature</th>\n<th>문제당 답변 수</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>선호도</td>\n<td>12K</td>\n<td>2e-6</td>\n<td>0.6</td>\n<td>8</td>\n</tr>\n<tr>\n<td>지시 이행</td>\n<td>8K → 16K</td>\n<td>2e-6</td>\n<td>0.6</td>\n<td>8</td>\n</tr>\n<tr>\n<td>수학</td>\n<td>28K → 40K</td>\n<td>2.5e-6</td>\n<td>1.2 → 1.1</td>\n<td>8</td>\n</tr>\n<tr>\n<td>코딩</td>\n<td>56K</td>\n<td>4e-6</td>\n<td>1.0</td>\n<td>8</td>\n</tr>\n<tr>\n<td>버그 수정</td>\n<td>16K</td>\n<td>2.5e-6</td>\n<td>1.0</td>\n<td>16</td>\n</tr>\n</tbody>\n</table></div>\n<p>최대 답변 길이의 단위는 토큰이다. 화살표는 같은 학습 단계 안에서 설정을 변경했다는 뜻이다. <a href=\"https://arxiv.org/html/2512.13607v1#A4\" rel=\"noreferrer\" target=\"_blank\">논문 부록 D</a></p>\n<p>수학 학습에는 약 14,000문제, 코딩 학습에는 약 9,800문제를 사용했다. 기본 모델인 <a href=\"https://huggingface.co/Qwen/Qwen3-14B-Base/blob/main/config.json\" rel=\"noreferrer\" target=\"_blank\">Qwen3-14B-Base</a>는 40개 layer로 구성되며, 은닉 벡터는 5,120차원이고 attention head는 40개다.</p>\n"
+      },
+      {
+        "id": "s15",
+        "title": "F.2) 평가 조건",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>벤치마크</th>\n<th>평가 내용</th>\n<th style=\"text-align:right\">문제 수</th>\n<th style=\"text-align:right\">문제당 답변 수</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ArenaHard</td>\n<td>기준 모델보다 나은 답변인지 LLM이 판정</td>\n<td style=\"text-align:right\">500</td>\n<td style=\"text-align:right\">논문에 명시되지 않음</td>\n</tr>\n<tr>\n<td>IFEval</td>\n<td>요청한 조건을 모두 지킨 비율</td>\n<td style=\"text-align:right\">541</td>\n<td style=\"text-align:right\">8</td>\n</tr>\n<tr>\n<td>AIME 2025</td>\n<td>수학 경시 문제 정답률</td>\n<td style=\"text-align:right\">30</td>\n<td style=\"text-align:right\">64</td>\n</tr>\n<tr>\n<td>LiveCodeBench v6</td>\n<td>코딩 문제 정답률</td>\n<td style=\"text-align:right\">454</td>\n<td style=\"text-align:right\">8</td>\n</tr>\n<tr>\n<td>SWE-bench Verified</td>\n<td>실제 버그를 해결한 비율</td>\n<td style=\"text-align:right\">500</td>\n<td style=\"text-align:right\">4</td>\n</tr>\n</tbody>\n</table></div>\n<p>문제당 답변을 여러 개 생성하는 평가에서는 각 문제의 정답률을 구한 뒤 전체 문제에 대해 평균을 냈다. 예를 들어, 한 문제에 답변을 8개 생성해 2개를 맞혔다면 해당 문제의 정답률은 25%다. <a href=\"https://arxiv.org/html/2512.13607v1#A2\" rel=\"noreferrer\" target=\"_blank\">논문 부록 B</a></p>\n"
+      },
+      {
+        "id": "s16",
+        "title": "F.3) 버그 수정은 코드를 실행하지 않고 어떻게 채점했을까?",
+        "level": 2,
+        "html": "<p>코딩 문제에서는 제출한 코드가 테스트를 통과하는지 확인했다. 실제 프로젝트의 버그 수정도 같은 방식으로 채점하려면 프로젝트마다 Docker 환경을 실행하고 관리해야 해서 학습 문제 수를 늘리기 어렵다.</p>\n<p>연구팀은 버그 수정 학습에 사용할 보상을 구할 때 별도의 LLM에 모델의 수정안과 사람이 작성한 수정안을 함께 입력했다. 두 수정안의 의미가 같은지 묻고, LLM이 “YES”라고 답할 확률을 보상으로 사용했다. 이 점수가 높아도 실제로 버그가 해결됐다고 보장할 수는 없다. <a href=\"https://arxiv.org/html/2512.13607v1#S4.SS7.SSS2\" rel=\"noreferrer\" target=\"_blank\">논문 §4.7.2</a></p>\n<p>이렇게 의미를 비교해 보상을 주는 방법과 수정안의 문자열이 얼마나 비슷한지에 따라 보상을 주는 방법을 비교했다. 아래 수치는 버그가 있을 만한 파일 4개를 모델에 입력했을 때의 <strong>실제 버그 해결률</strong>이다.</p>\n<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>버그 수정 학습에 사용한 보상 기준</th>\n<th style=\"text-align:right\">버그 해결률</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>버그 수정 학습 전</td>\n<td style=\"text-align:right\">38.8%</td>\n</tr>\n<tr>\n<td>수정안의 문자열 유사도</td>\n<td style=\"text-align:right\">41.2%</td>\n</tr>\n<tr>\n<td>수정안의 의미 유사도</td>\n<td style=\"text-align:right\">42.3%</td>\n</tr>\n</tbody>\n</table></div>\n<p>이 실험은 수학과 코딩을 학습하기 전의 14B checkpoint에서 시작했다. 따라서 위 결과를 수학과 코딩까지 학습한 최종 모델의 버그 해결률 43.1%와 바로 비교하기는 어렵다. <a href=\"https://arxiv.org/html/2512.13607v1#S7.T12\" rel=\"noreferrer\" target=\"_blank\">논문 표 12</a></p>\n"
+      },
+      {
+        "id": "s17",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li>Boxin Wang 외, <a href=\"https://arxiv.org/abs/2512.13607\" rel=\"noreferrer\" target=\"_blank\">Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models</a>. 2025년 12월 공개. <a href=\"https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/\" rel=\"noreferrer\" target=\"_blank\">NeurIPS 2026 Best Paper</a></li>\n<li><a href=\"https://research.nvidia.com/labs/nemotron/nemotron-cascade/\" rel=\"noreferrer\" target=\"_blank\">NVIDIA 연구팀의 모델과 학습 데이터</a></li>\n</ul>\n"
+      }
+    ],
+    "originalId": "nemotron-cascade",
+    "versionName": "재작성안"
+  },
+  {
+    "id": "fresh40-v2",
+    "title": "Prompt Compression",
+    "url": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "두 가지 압축 방식의 차이와 실제 도입을 판단하는 기준이 자연스럽게 이어지나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) 개요",
+        "level": 1,
+        "html": "<p>Prompt Compression은 LLM이 답변하는 데 필요한 정보를 최대한 남기면서 입력을 줄이는 방법이다.</p>\n<p>RAG로 찾은 문서나 긴 대화 기록을 그대로 입력하면 처리할 token이 많아져 Prefill 비용과 입력 token 비용이 커진다. 불필요하거나 중복된 token을 제거하면 더 짧은 prompt로도 필요한 정보를 전달할 수 있다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 두 가지 압축 방식",
+        "level": 1,
+        "html": "<p>Prompt Compression은 압축 결과를 어떤 형태로 LLM에 전달하느냐에 따라 크게 두 가지 방식으로 나눌 수 있다.</p>\n<ol><li><strong>Hard compression</strong>은 원래 prompt를 더 짧은 텍스트로 바꾼다. 예를 들어, LLMLingua는 LLM이 답변할 때 필요한 단서를 중심으로 token을 남긴다. 사람이 읽기 좋은 요약문과는 목적이 다르다. 결과가 일반 텍스트이므로 GPT, Claude처럼 API로 사용하는 모델이나 내부를 수정하기 어려운 hosted open model에도 적용하기 쉽다.</li>\n<li><strong>Soft compression</strong>은 prompt를 embedding이나 special token으로 압축한다. 예를 들어, xRAG는 LLM이 문서의 embedding을 직접 해석하도록 한다. 입력 token 수를 더 많이 줄일 수 있지만 모델을 수정하거나 학습해야 한다.</li></ol>\n<p>두 방식 중 하나를 선택할 때는 입력을 얼마나 줄일 수 있는지와 모델 내부를 수정할 수 있는지를 함께 고려한다.</p><div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>구분</th>\n<th>설명</th>\n<th>장점</th>\n<th>단점</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Hard compression</td>\n<td>원본 prompt를 더 짧은 텍스트로 바꿈</td>\n<td>black-box LLM API에 붙이기 쉬움</td>\n<td>문장이 깨지고 정보 손실 가능</td>\n</tr>\n<tr>\n<td>Soft compression</td>\n<td>prompt를 embedding이나 special token으로 압축</td>\n<td>token 절감 폭이 클 수 있음</td>\n<td>target LLM 학습이나 내부 접근이 필요</td>\n</tr>\n</tbody>\n</table></div>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 압축하면 응답 시간도 줄어들까?",
+        "level": 1,
+        "html": "<p>입력이 짧아지면 Prefill에 걸리는 시간을 줄일 수 있다. 다만 LLM에 입력하기 전에 prompt를 압축하는 시간도 든다. 압축에 걸린 시간과 입력이 짧아져 절약한 시간이 같아지는 지점이 <strong>serving break-even</strong>이다.</p>\n<p>prompt가 짧으면 압축에 드는 시간 때문에 얻는 이점이 작을 수 있다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.</p>\n<p>압축 과정에서 중요한 정보가 빠지면 답변이 틀리거나 인용한 내용이 원문과 달라질 수 있다. 도입 여부를 판단하려면 다음 항목을 함께 확인한다.</p>\n<ul><li><strong>시간</strong> — 압축 시간(compression time), 대상 LLM이 첫 token을 출력하기까지 걸리는 시간(target LLM TTFT), 요청부터 응답까지 걸리는 전체 시간(end-to-end latency)</li>\n<li><strong>비용과 압축률</strong> — 입력 token 비용(input token cost), 목표 압축률을 지켰는지 여부(compression ratio adherence)</li>\n<li><strong>답변 품질</strong> — 답변이 정확한지(answer correctness), 인용이 원문에 충실한지(citation faithfulness)</li></ul>\n"
+      },
+      {
+        "id": "other",
+        "title": "D) 관련 연구",
+        "level": 1,
+        "html": "<p>질의에 따라 RAG 문맥을 압축하는 query-aware RAG compression, 입력을 다시 작성하는 generative rewrite, gist token이나 memory slot을 사용하는 representation-level compression도 연구되고 있다. 각 방식과 실제 서빙에서의 효과는 <em>Prompt Compression Trends</em>에서 다룬다.</p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li>Prompt Compression Trends - From Token Pruning to Context Engineering</li>\n<li>LLMLingua</li>\n<li>Prefill</li>\n<li>Retrieval-Augmented Generation</li>\n<li>xRAG</li>\n</ul>\n"
+      }
+    ],
+    "originalId": "fresh40",
+    "versionName": "구성 수정안",
+    "cycle": 7
+  },
+  {
+    "id": "fresh24-v2",
+    "title": "TensorRT",
+    "url": "https://zzong2006.github.io/mlops/tensorrt",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "어떤 최적화를 적용하는지 읽은 뒤, 왜 배포 환경에 맞춰 엔진을 빌드하는지 이해할 수 있나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) TensorRT란?",
+        "level": 1,
+        "html": "<p>TensorRT는 학습이 끝난 모델을 NVIDIA GPU에서 추론할 때 사용할 수 있도록 최적화하는 SDK다. 보통 PyTorch에서 내보낸 ONNX 파일을 입력으로 받아 대상 GPU에 맞는 실행 엔진을 만든다.</p>\n<p>학습할 때는 역전파에 쓸 중간값을 저장해야 하고 연산 그래프도 유연하게 바꿀 수 있어야 한다. 추론할 때는 정해진 그래프를 따라 순전파만 수행한다. TensorRT는 이 차이를 이용해 연산을 합치거나 메모리를 재사용한다. 다른 컴파일 도구와의 관계는 <em>Model Compilation</em>에서 다룬다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 중간 결과를 읽고 저장하는 방식",
+        "level": 1,
+        "html": "<p>GPU에서는 연산 속도보다 메모리 대역폭이 먼저 병목이 되는 경우가 많다. 예를 들어, convolution, bias, ReLU를 따로 실행하면 각 연산의 중간 결과를 GPU 메모리에 썼다가 다음 연산에서 다시 읽는다.</p>\n<p><strong>Layer fusion</strong>은 이 세 연산을 하나의 CUDA 커널로 합쳐 중간 결과를 쓰고 읽는 과정을 줄인다. TensorRT가 이 작업을 자동으로 처리하므로 CUDA C++로 직접 커널을 합칠 필요가 없다(Kernel Fusion).</p>\n<p><strong>메모리 재사용</strong>은 중간 결과를 얼마나 오래 보관해야 하는지에 따라 결정된다. 연산 순서가 정해져 있으면 각 텐서가 마지막으로 쓰이는 시점을 알 수 있다. 사용하는 시점이 겹치지 않는 텐서끼리는 같은 메모리 공간을 쓸 수 있다.</p>\n"
+      },
+      {
+        "id": "precision",
+        "title": "C) 정밀도와 커널 선택",
+        "level": 1,
+        "html": "<p>같은 연산을 실행하는 데 걸리는 시간은 자료형과 커널에 따라서도 달라진다. TensorRT는 엔진을 빌드할 때 각 layer에 사용할 자료형과 커널을 결정한다.</p>\n<p><strong>정밀도 선택</strong> — FP16이나 INT8을 허용해도 모든 layer의 정밀도를 낮추지는 않는다. 빌더는 각 layer에서 실행 시간이 짧은 쪽을 선택한다. 정확도에 민감한 layer는 FP32나 FP16으로 고정할 수 있다.</p>\n<p>INT8로 양자화(Quantization)하려면 각 layer의 값 범위를 정수로 표현할 수 있도록 맞춰야 한다. 이를 위해 대표 데이터를 입력해 값의 분포를 측정하는 과정을 보정(calibration)이라고 한다. QAT로 학습한 모델에 양자화 정보가 이미 있으면 그 정보를 그대로 사용한다.</p>\n<p><strong>커널 자동 선택</strong> — 같은 연산을 수행해도 입력 크기와 GPU 아키텍처에 따라 커널별 실행 시간이 달라진다. TensorRT는 빌드할 때 후보 커널을 각각 실행해 보고 실행 시간이 가장 짧은 커널을 선택한다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "D) 빌드 시간과 배포 환경의 제약",
+        "level": 1,
+        "html": "<p>빌드 과정에서 후보 커널을 실제로 실행하므로 엔진을 만드는 데 시간이 걸린다. 이렇게 만든 엔진은 GPU 아키텍처와 TensorRT 버전에 따라 호환성이 달라진다. 예를 들어, A100에서 만든 엔진을 T4에서 그대로 쓸 수 없으므로 배포 대상에 맞춰 다시 빌드해야 한다.</p>\n<p>입력 크기도 커널 선택에 영향을 준다. 입력 길이가 달라질 수 있다면 빌드할 때 최소 크기, 가장 자주 사용하는 크기, 최대 크기를 지정한다. 이 설정을 <strong>optimization profile</strong>이라고 한다.</p>\n<p>TensorRT는 가장 자주 사용하는 크기에 맞춰 커널을 선택한다. 지정한 범위를 벗어나는 입력은 해당 profile로 처리할 수 없다.</p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "E) Triton으로 요청 처리하기",
+        "level": 1,
+        "html": "<p>Triton은 TensorRT 엔진을 직접 불러오는 백엔드를 제공한다. 모델 설정 파일에는 입출력 텐서의 이름, 모양, 자료형을 적는다. TensorRT 엔진은 빌드할 때 이 정보가 정해지므로 설정이 간단하다.</p>\n<p>여러 요청을 한 번에 처리할 때는 Triton의 동적 배치(Dynamic Batching)가 요청을 묶어 TensorRT 엔진에 전달한다.</p>\n"
+      }
+    ],
+    "originalId": "fresh24",
+    "versionName": "구성 수정안",
+    "cycle": 7
+  },
+  {
+    "id": "fresh34-v2",
+    "title": "Daily Temperatures",
+    "url": "https://zzong2006.github.io/algorithms/problems/daily-temperatures",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "72도가 된 날을 예로 든 뒤 표와 코드를 배치했어요. 어느 지점에서 stack의 동작이 이해됐거나 헷갈렸나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) 더 따뜻한 날까지 며칠을 기다려야 할까?",
+        "level": 1,
+        "html": "<p><a href=\"https://leetcode.com/problems/daily-temperatures/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 739. Daily Temperatures</a>. 날짜별 기온을 담은 배열 <code>temperatures</code>가 주어진다. 각 날짜에서 처음으로 더 따뜻한 날이 올 때까지 며칠이 걸리는지 구한다. 이후에 더 따뜻한 날이 없으면 0을 기록한다.</p><pre><code>temperatures = [73,74,75,71,69,72,76,73]\nanswer       = [ 1, 1, 4, 2, 1, 1, 0, 0]\n</code></pre><p>예를 들어, 인덱스 3의 기온은 71도다. 다음 날은 69도이고 그다음 날은 72도이므로 <code>answer[3]</code>은 2다. 배열 길이 <code>n</code>은 최대 10⁵이다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 날짜마다 따로 찾으면 어떤 작업이 반복될까?",
+        "level": 1,
+        "html": "<p>각 날짜에서 오른쪽으로 이동하며 처음으로 기온이 더 높은 날을 찾을 수 있다. 이 방식으로 <code>[75, 71, 69, 72]</code>를 살펴보자.</p>\n<ul><li>71도인 날부터 찾으면 69도를 지나 72도에서 멈춘다.</li><li>69도인 날부터 다시 찾으면 앞에서 확인한 72도를 또 확인한다.</li></ul>\n<p>이렇게 날짜마다 이후의 기온을 다시 확인하면, 기온이 계속 내려가는 경우 시간 복잡도가 O(n²)이 되어 시간 초과가 발생한다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 단조 stack으로 여러 날짜의 답을 한 번에 구하기",
+        "level": 1,
+        "html": "<p>71도였던 날과 69도였던 날은 모두 72도가 된 날에 답을 알 수 있다. 따라서 왼쪽부터 기온을 한 번씩 읽으면서, <strong>아직 더 따뜻한 날을 찾지 못한 날짜의 인덱스</strong>를 stack에 넣어 둔다.</p>\n<p>인덱스 5의 기온이 72도일 때를 보자. stack에는 아래부터 인덱스 2, 3, 4가 남아 있다. 각 날짜의 기온은 75도, 71도, 69도다.</p>\n<ol><li>맨 위의 인덱스 4를 꺼낸다. 69도에서 72도가 되기까지 <code>5 - 4 = 1</code>일이 걸렸다.</li><li>그다음 인덱스 3도 꺼낸다. 71도에서 72도가 되기까지 <code>5 - 3 = 2</code>일이 걸렸다.</li><li>이제 맨 위는 75도였던 인덱스 2다. 72도는 75도보다 낮으므로 여기서 멈춘다.</li></ol>\n<p>오늘보다 더 따뜻한 날은 아직 찾지 못했으므로 마지막에 오늘의 인덱스 5를 넣는다.</p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "C.1) 왜 맨 위만 확인할까?",
+        "level": 2,
+        "html": "<p>새 인덱스를 넣기 전에 오늘보다 기온이 낮은 날을 위에서부터 모두 꺼낸다. 따라서 stack에 남은 날짜의 기온은 아래에서 위로 갈수록 같거나 낮다. 이처럼 한 방향으로 순서가 유지되는 stack을 단조 stack이라고 한다.</p>\n<p>맨 위에 있는 날의 기온이 오늘보다 높거나 같다면 그 아래에 있는 날의 기온도 모두 오늘보다 높거나 같다. 그러므로 더 아래까지 확인할 필요가 없다.</p>\n"
+      },
+      {
+        "id": "s3",
+        "title": "C.2) 날짜별로 stack의 변화 따라가기",
+        "level": 2,
+        "html": "<p>표에서 <code>2:75</code>는 인덱스 2의 기온이 75도라는 뜻이다. 실제 stack에는 인덱스만 저장한다.</p><div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>오늘</th>\n<th>온도</th>\n<th>하는 일</th>\n<th>stack (인덱스:온도)</th>\n<th>정해진 답</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0</td>\n<td>73</td>\n<td>stack이 비어 있어 넣는다</td>\n<td><code>0:73</code></td>\n<td></td>\n</tr>\n<tr>\n<td>1</td>\n<td>74</td>\n<td>74 &gt; 73, 0번을 꺼낸다</td>\n<td><code>1:74</code></td>\n<td><code>answer[0]=1</code></td>\n</tr>\n<tr>\n<td>2</td>\n<td>75</td>\n<td>75 &gt; 74, 1번을 꺼낸다</td>\n<td><code>2:75</code></td>\n<td><code>answer[1]=1</code></td>\n</tr>\n<tr>\n<td>3</td>\n<td>71</td>\n<td>71 &lt; 75, 넣기만 한다</td>\n<td><code>2:75, 3:71</code></td>\n<td></td>\n</tr>\n<tr>\n<td>4</td>\n<td>69</td>\n<td>69 &lt; 71, 넣기만 한다</td>\n<td><code>2:75, 3:71, 4:69</code></td>\n<td></td>\n</tr>\n<tr>\n<td>5</td>\n<td>72</td>\n<td>4번, 3번을 꺼내고 75 앞에서 멈춘다</td>\n<td><code>2:75, 5:72</code></td>\n<td><code>answer[4]=1</code>, <code>answer[3]=2</code></td>\n</tr>\n<tr>\n<td>6</td>\n<td>76</td>\n<td>5번, 2번을 꺼낸다</td>\n<td><code>6:76</code></td>\n<td><code>answer[5]=1</code>, <code>answer[2]=4</code></td>\n</tr>\n<tr>\n<td>7</td>\n<td>73</td>\n<td>73 &lt; 76, 넣기만 한다</td>\n<td><code>6:76, 7:73</code></td>\n<td></td>\n</tr>\n</tbody>\n</table></div><p>마지막까지 남은 인덱스 6과 7의 답은 0이다.</p>\n"
+      },
+      {
+        "id": "code",
+        "title": "C.3) Python 구현",
+        "level": 2,
+        "html": "<p>기온은 <code>temperatures[prev]</code>로 확인하고, 기다린 일수는 <code>today - prev</code>로 구한다. <code>answer</code>를 0으로 초기화하면 마지막까지 stack에 남은 날을 따로 처리할 필요가 없다.</p><pre><code class=\"language-python\">class Solution:\n    def dailyTemperatures(self, temperatures: list[int]) -&gt; list[int]:\n        answer = [0] * len(temperatures)\n        stack = []  # 아직 더 따뜻한 날을 못 찾은 날의 인덱스\n        for today, temp in enumerate(temperatures):\n            while stack and temp &gt; temperatures[stack[-1]]:\n                prev = stack.pop()\n                answer[prev] = today - prev\n            stack.append(today)\n        return answer\n</code></pre>\n"
+      },
+      {
+        "id": "s5",
+        "title": "D) 두 반복문의 전체 시간 복잡도가 O(n)인 이유",
+        "level": 1,
+        "html": "<p><code>for</code> 안에 <code>while</code>이 있어도 날짜마다 <code>while</code>이 n번씩 실행되지는 않는다. 위 표에서 인덱스 5와 6에서는 각각 두 번씩 꺼냈고, 다른 날에는 한 번 꺼내거나 아예 꺼내지 않았다.</p>\n<p>기온이 계속 떨어지다가 마지막 날 가장 높아지면 그날에만 O(n)번 꺼낼 수도 있다. 전체 기간을 기준으로 몇 번 넣고 꺼내는지 세어 보자.</p>\n<ul><li>각 인덱스는 stack에 한 번만 들어간다. 따라서 <code>append</code>는 총 n번 실행된다.</li><li>한 번 꺼낸 인덱스는 다시 넣지 않는다. 따라서 <code>pop</code>은 전체를 합쳐 최대 n번 실행된다.</li></ul>\n<p><code>while</code>이 한 번 실행될 때마다 <code>pop</code>도 한 번 실행된다. 따라서 <code>for</code>의 n번과 <code>while</code>의 최대 n번을 합해도 전체 시간 복잡도는 O(n)이다.</p>\n<p>이처럼 일련의 연산에 든 총비용을 연산 수로 나누어 연산당 비용을 구하는 방법을 분할 상환 분석(amortized analysis)이라고 한다. stack과 결과 배열은 각각 최대 n개의 값을 저장하므로 공간 복잡도도 O(n)이다.</p>\n"
+      },
+      {
+        "id": "s6",
+        "title": "E) 같은 방식으로 풀 수 있는 문제",
+        "level": 1,
+        "html": "<p>각 원소의 오른쪽에서 처음으로 더 큰 원소를 찾는 문제에도 같은 방식을 쓸 수 있다. 더 작은 원소를 찾을 때는 반대로 stack의 값이 아래에서 위로 갈수록 커지는 방향으로 유지한다.</p><ul>\n<li><a href=\"https://leetcode.com/problems/next-greater-element-i/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 496. Next Greater Element I</a></li>\n<li><a href=\"https://leetcode.com/problems/next-greater-element-ii/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 503. Next Greater Element II</a>: 배열이 원형이라 두 바퀴 훑는다.</li>\n<li><a href=\"https://leetcode.com/problems/largest-rectangle-in-histogram/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 84. Largest Rectangle in Histogram</a>: 다음으로 <strong>작은</strong> 원소를 찾으므로 stack이 위로 갈수록 높아지는 방향이다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s7",
+        "title": "References",
+        "level": 1,
+        "html": "<ul>\n<li><a href=\"https://leetcode.com/problems/daily-temperatures/\" rel=\"noreferrer\" target=\"_blank\">LeetCode 739. Daily Temperatures</a></li>\n</ul>\n"
+      }
+    ],
+    "originalId": "fresh34",
+    "versionName": "구성 수정안",
+    "cycle": 7
+  },
+  {
+    "id": "fresh49",
+    "title": "Inverted Index",
+    "url": "https://zzong2006.github.io/retrieval/sparse/inverted-index",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "처음의 Quick Foxes 예시가 실제 검색 결과로 이어지는 과정을 따라가기 쉬웠나요?",
+    "sections": [
+      {
+        "id": "lead",
+        "title": "도입",
+        "level": 1,
+        "html": "<p>블로그 글 네 개가 있고, 검색창에 <code>Quick Foxes</code> 를 쳤다고 하자.</p>\n<pre><code class=\"language-text\">doc1  The Quick Brown Fox\ndoc2  Foxes jumping over dogs\ndoc3  A quick lunch near the park\ndoc4  Quick tips for a quick breakfast\n</code></pre>\n<p>글이 넷뿐이면 하나씩 열어 봐도 된다. 글이 1억 개라면 매번 다 열어 볼 수 없다. 그래서 검색 엔진은 글을 넣을 때 <strong>단어마다 그 단어가 나온 글 목록</strong>을 미리 만들어 두고, 검색할 때는 그 목록만 꺼내 본다. 이 목록이 역색인(inverted index)이다.</p>\n"
+      },
+      {
+        "id": "s0",
+        "title": "A) 역색인 한눈에 보기",
+        "level": 1,
+        "html": "<ul>\n<li><strong>구조</strong>: 단어(term)마다 그 단어가 나온 문서 ID 목록(posting list)을 저장한 구조로, 책 뒤의 찾아보기와 같은 모양이다.</li>\n<li><strong>검색</strong>: 검색어의 term 마다 posting list 를 꺼내 OR 면 합집합, AND 면 교집합을 구하므로 전체 문서를 훑지 않는다.</li>\n<li><strong>쓰임</strong>: Lucene·Elasticsearch 의 키워드 검색과 SPLADE 같은 learned sparse retrieval 이 모두 이 구조 위에서 동작한다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 문서 → 단어에서 단어 → 문서로",
+        "level": 1,
+        "html": "<p><strong>보통 문서는 문서 → 단어 방향으로 적혀 있다.</strong> 글을 열면 그 안의 단어가 보인다.</p>\n<pre><code class=\"language-text\">doc1 → quick, brown, fox\ndoc2 → fox, jump, over, dog\ndoc3 → quick, lunch, near, park\ndoc4 → quick, tip, quick, breakfast\n</code></pre>\n<p>이 모양으로는 <code>fox</code> 가 든 글을 찾으려면 네 줄을 전부 읽어야 한다. 방향을 뒤집어 단어 → 문서로 저장하면 <code>fox</code> 줄 하나만 읽으면 된다.</p>\n<pre><code class=\"language-text\">breakfast → doc4\nbrown     → doc1\ndog       → doc2\nfox       → doc1, doc2\njump      → doc2\nlunch     → doc3\nnear      → doc3\nover      → doc2\npark      → doc3\nquick     → doc1, doc3, doc4\ntip       → doc4\n</code></pre>\n<p>방향을 뒤집었다(invert)고 해서 inverted index, 역색인이라 부른다. 책 뒤의 찾아보기가 정확히 이 모양이다.</p>\n<ul>\n<li>왼쪽 단어를 term 이라 부른다.\n<ul>\n<li>원문 단어 그대로가 아니라 검색하기 좋게 다듬은 단어다 (<code>Foxes</code> 가 <code>fox</code> 가 되고 <code>The</code> 는 빠졌다).</li>\n<li>다듬는 과정(analyzer)은 Elasticsearch 검색 과정 에서 다룬다.</li>\n</ul>\n</li>\n<li>오른쪽 문서 목록을 posting list 라 부른다.</li>\n<li>term 들을 정렬해 모아 둔 사전을 term dictionary 라 부른다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) posting list 에 담기는 정보",
+        "level": 1,
+        "html": "<p><strong>posting list 에는 문서 ID 말고도 두 가지가 더 붙는다.</strong></p>\n<ul>\n<li>그 문서에서 term 이 몇 번 나왔는지 (term frequency, TF): doc4 의 <code>quick</code> 은 2 번이다.\n<ul>\n<li>검색 결과에 점수를 매길 때 쓴다 (BM25).</li>\n</ul>\n</li>\n<li>term 이 문서의 몇 번째 단어인지 (position): doc1 에서 <code>brown</code> 은 <code>quick</code> 바로 다음 자리다.\n<ul>\n<li><code>\"quick brown\"</code> 처럼 붙어 있는 구절을 찾는 phrase 검색에 쓴다.</li>\n</ul>\n</li>\n</ul>\n<p>실제로는 term dictionary 를 FST 로 압축하고, posting list 의 문서 ID 도 정렬해서 압축해 둔다. 그래서 수억 문서의 역색인도 디스크와 메모리에 들어간다.</p>\n<p><strong>역색인은 문서를 찾는 목록이지 원문을 담는 곳이 아니다.</strong></p>\n<ul>\n<li>원문은 따로 저장된다. Elasticsearch 에서는 <code>_source</code> 필드다.</li>\n<li>검색 결과로 원문을 돌려줄 때는 역색인으로 문서 ID 를 찾은 뒤 원문 저장소에서 꺼낸다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s3",
+        "title": "D) posting list 합집합과 교집합",
+        "level": 1,
+        "html": "<p>검색어 <code>Quick Foxes</code> 가 <code>quick</code>, <code>fox</code> 두 term 이 되면, 두 term 의 posting list 를 꺼낸다.</p>\n<pre><code class=\"language-text\">quick → doc1, doc3, doc4\nfox   → doc1, doc2\n</code></pre>\n<ul>\n<li>OR (합집합): doc1, doc2, doc3, doc4\n<ul>\n<li>단어 하나라도 들어 있으면 결과에 넣는다.</li>\n</ul>\n</li>\n<li>AND (교집합): doc1\n<ul>\n<li>단어가 전부 들어 있는 문서만 남는다.</li>\n</ul>\n</li>\n</ul>\n<p><strong>posting list 는 문서 ID 순으로 정렬돼 있어서 합치는 데 한 번만 훑으면 된다.</strong> 두 목록의 맨 앞을 비교하며 작은 쪽을 한 칸씩 넘기면, 병합 정렬의 병합 단계처럼 합집합과 교집합이 동시에 나온다.</p>\n<p>실제로는 posting list 에 건너뛰기 정보(skip data)가 붙어 있어서, 교집합을 구할 때 한쪽에 없는 구간은 통째로 건너뛴다.</p>\n<p>걸린 문서의 순서는 TF 와 문서 길이, 단어가 얼마나 드문지로 매긴 점수가 정한다 (BM25).</p>\n"
+      },
+      {
+        "id": "s4",
+        "title": "E) 역색인을 쓰는 곳",
+        "level": 1,
+        "html": "<p><strong>Lucene 과 Elasticsearch 의 키워드 검색이 역색인 위에서 동작한다.</strong></p>\n<ul>\n<li>Lucene 은 역색인을 한 번 쓰면 안 바뀌는 작은 묶음(segment)으로 쌓는다.</li>\n<li>Elasticsearch 는 index 를 shard 로 나누고, shard 마다 Lucene 역색인을 따로 둔다 (Elasticsearch 검색 과정).</li>\n</ul>\n<p><strong>SPLADE 같은 learned sparse retrieval 도 같은 역색인을 쓴다.</strong></p>\n<ul>\n<li>SPLADE 는 문서를 단어 사전 크기의 sparse vector 로 바꾼다.</li>\n<li>0 이 아닌 차원(단어)과 그 가중치만 posting list 에 넣으면 기존 검색 엔진을 그대로 쓸 수 있다.\n<ul>\n<li>dense retrieval 처럼 별도 vector DB 를 둘 필요가 없다.</li>\n</ul>\n</li>\n</ul>\n<p><strong>faiss 의 <code>IndexIVFFlat</code>, <code>IndexIVFPQ</code> 도 이름처럼 inverted file 구조를 쓴다.</strong></p>\n<ul>\n<li>단어 대신 클러스터 중심(centroid)이 key 이고, 그 클러스터에 속한 벡터가 posting list 다.</li>\n</ul>\n<p>반대로 dense vector 검색(kNN)은 역색인이 아니라 HNSW 그래프 같은 별도 구조를 쓴다.</p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "F) References",
+        "level": 1,
+        "html": "<ul>\n<li><a href=\"https://lucene.apache.org/core/10_3_0/core/org/apache/lucene/index/package-summary.html\" rel=\"noreferrer\" target=\"_blank\">Apache Lucene 10.3.0 - org.apache.lucene.index package summary</a></li>\n<li><a href=\"https://lucene.apache.org/core/3_6_2/fileformats.html\" rel=\"noreferrer\" target=\"_blank\">Apache Lucene - Index File Formats</a></li>\n<li><a href=\"https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/index-options\" rel=\"noreferrer\" target=\"_blank\">Elasticsearch Docs - index_options</a></li>\n</ul>\n"
+      }
+    ],
+    "cycle": 7
+  },
+  {
+    "id": "fresh50",
+    "title": "Apache Parquet",
+    "url": "https://zzong2006.github.io/hadoop/apache-parquet",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "어떤 데이터를 분석할 때 Parquet가 유리한지 본문과 비교표 중 어디에서 가장 잘 드러났나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) Apache Parquet",
+        "level": 1,
+        "html": "<p>Apache Parquet는 Hadoop ecosystem에서 널리 쓰이는 columnar storage file format이다. Row 단위로 저장하는 CSV와 달리 column 단위로 데이터를 묶어 저장하므로, 분석 query에서 필요한 column만 읽기 좋다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) 왜 쓰나",
+        "level": 1,
+        "html": "<p>Parquet는 압축과 encoding 효율이 좋고, schema를 함께 저장할 수 있다. Spark, Hive, Presto, Trino 같은 분석 엔진과 잘 맞기 때문에 data lake의 기본 저장 포맷으로 자주 선택된다.</p>\n<p>특히 feature table이나 log table처럼 column 수가 많고 일부 column만 읽는 workload에서는 columnar storage의 장점이 크다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) CSV와의 차이",
+        "level": 1,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>구분</th>\n<th>CSV</th>\n<th>Apache Parquet</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>저장 방식</td>\n<td>row-oriented text</td>\n<td>columnar binary</td>\n</tr>\n<tr>\n<td>Schema</td>\n<td>별도 관리 필요</td>\n<td>file metadata에 포함</td>\n</tr>\n<tr>\n<td>압축 효율</td>\n<td>낮은 편</td>\n<td>높은 편</td>\n</tr>\n<tr>\n<td>분석 query</td>\n<td>전체 row scan이 잦음</td>\n<td>필요한 column 중심으로 읽기 쉬움</td>\n</tr>\n</tbody>\n</table></div>\n"
+      }
+    ],
+    "cycle": 7
+  },
+  {
+    "id": "fresh51",
+    "title": "Random Forest (RF)",
+    "url": "https://zzong2006.github.io/machine_learning/trees/random-forest",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "결정 트리의 한계와 두 가지 샘플링 방식이 어떻게 연결되나요? 뒤의 면접 질문에서 반복되는 부분도 짚어 주세요.",
+    "sections": [
+      {
+        "id": "lead",
+        "title": "도입",
+        "level": 1,
+        "html": "<p>랜덤 포레스트는 결정 트리 여러 개를 모아 만든 숲(forest) 같은 모델이다.</p>\n"
+      },
+      {
+        "id": "s0",
+        "title": "A) 결정 트리와 랜덤 포레스트",
+        "level": 1,
+        "html": "\n"
+      },
+      {
+        "id": "s1",
+        "title": "A.1) 결정 트리 (Decision Tree)",
+        "level": 2,
+        "html": "<p>결정 트리는 의사 결정 규칙을 나무(tree) 구조로 도식화한 모델이다. 데이터의 특징(feature)을 바탕으로 예/아니오 질문을 반복하면서 데이터를 분류하거나 값을 예측한다.</p>\n<ul>\n<li><strong>장점</strong>: 예측 과정을 직관적으로 이해하고 설명하기 쉽다 (높은 해석력).</li>\n<li><strong>단점</strong>: 데이터가 조금만 바뀌어도 구조가 크게 바뀔 수 있고, 훈련 데이터에 overfitting 되기 쉽다.\n<ul>\n<li>특정 데이터셋에만 잘 맞아서 새 데이터에 대한 예측 성능이 떨어질 수 있다.</li>\n</ul>\n</li>\n</ul>\n"
+      },
+      {
+        "id": "s2",
+        "title": "A.2) 랜덤 포레스트 (Random Forest)",
+        "level": 2,
+        "html": "<p>랜덤 포레스트는 ensemble 학습 방법 중 하나로, 결정 트리를 여러 개 만들어 그 예측을 종합한다.</p>\n<ul>\n<li>트리 하나에만 의존하지 않고, 여러 트리의 예측을 합친다 (분류는 투표, 회귀는 평균).</li>\n<li>트리마다 다른 데이터와 다른 feature 를 쓰도록 두 가지 무작위 샘플링을 한다.</li>\n</ul>\n"
+      },
+      {
+        "id": "s3",
+        "title": "A.3) 결정 트리와 랜덤 포레스트 비교",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>구분</th>\n<th>결정 트리 (Decision Tree)</th>\n<th>랜덤 포레스트 (Random Forest)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>모델 구조</td>\n<td>단일 나무 구조</td>\n<td>여러 나무로 이뤄진 숲 구조 (ensemble)</td>\n</tr>\n<tr>\n<td>Overfitting</td>\n<td>발생하기 쉬움 (훈련 데이터에만 치우침)</td>\n<td>발생 가능성이 낮음 (여러 트리의 결과를 종합)</td>\n</tr>\n<tr>\n<td>성능 (정확도)</td>\n<td>일반적으로 더 낮음</td>\n<td>일반적으로 더 높음</td>\n</tr>\n<tr>\n<td>해석력</td>\n<td>매우 높음 (시각화해서 규칙을 이해하기 쉬움)</td>\n<td>매우 낮음 (수많은 트리의 결정 과정을 일일이 파악하기 어려움)</td>\n</tr>\n<tr>\n<td>학습 속도</td>\n<td>빠름 (트리 하나만 만들면 됨)</td>\n<td>느림 (트리를 여러 개 만들어야 함)</td>\n</tr>\n</tbody>\n</table></div>\n"
+      },
+      {
+        "id": "s4",
+        "title": "B) 랜덤 포레스트의 두 가지 무작위 샘플링",
+        "level": 1,
+        "html": "<p>랜덤 포레스트는 샘플(행)과 feature(열)를 둘 다 무작위로 샘플링한다. 이 두 가지 무작위성이 랜덤 포레스트의 핵심 원리다.</p>\n"
+      },
+      {
+        "id": "s5",
+        "title": "B.1) 데이터 샘플링 (행 샘플링): bagging",
+        "level": 2,
+        "html": "<ul>\n<li><strong>방법</strong>: 원본 훈련 데이터셋에서 중복을 허용해 무작위로 샘플링한다. 이를 bootstrap sampling 이라 한다.</li>\n<li><strong>예시</strong>: 샘플이 1000 개면, 그중 1000 개를 복원 추출해 첫 번째 트리의 훈련 데이터셋을 만든다.\n<ul>\n<li>두 번째, 세 번째 트리의 데이터셋도 같은 방식으로 각각 만든다.</li>\n<li>이 과정에서 어떤 샘플은 여러 번 뽑히고, 어떤 샘플은 한 번도 뽑히지 않을 수 있다.</li>\n</ul>\n</li>\n<li><strong>목적</strong>: 트리마다 다른 데이터셋으로 학습시켜 다양성을 확보한다.\n<ul>\n<li>개별 트리가 특정 데이터에 overfitting 되는 일을 막고, 숲 전체의 일반화 성능을 높인다.</li>\n</ul>\n</li>\n</ul>\n"
+      },
+      {
+        "id": "s6",
+        "title": "B.2) 특성 샘플링 (열 샘플링): 무작위 노드 분할",
+        "level": 2,
+        "html": "<ul>\n<li><strong>방법</strong>: 트리가 노드에서 데이터를 분할할 때, 전체 feature 중 일부만 무작위로 고르고 그 안에서만 최적의 분할 기준을 찾는다.</li>\n<li><strong>예시</strong>: feature 가 10 개(나이, 소득, 직업 등)라면, 분기점마다 10 개를 모두 보지 않고 무작위로 3–4 개만 뽑아 그중 가장 좋은 분할 기준을 찾는다.</li>\n<li><strong>목적</strong>: 트리 간 상관관계를 줄여 숲의 다양성을 높인다.\n<ul>\n<li>랜덤 포레스트를 단순 bagging 과 구분 짓는 가장 중요한 특징이다.</li>\n<li>아주 강력한 예측 변수가 있으면 대부분의 트리가 그 변수를 상위 노드에서 쓰게 되어 트리끼리 비슷해진다(상관관계가 높아진다).</li>\n<li>특성 샘플링은 이 상관관계를 줄여서 개별 트리의 약점을 서로 보완하게 만든다.</li>\n</ul>\n</li>\n</ul>\n"
+      },
+      {
+        "id": "s7",
+        "title": "B.3) 두 샘플링 비교",
+        "level": 2,
+        "html": "<div class=\"tableWrap\"><table>\n<thead>\n<tr>\n<th>샘플링 종류</th>\n<th>대상</th>\n<th>방법</th>\n<th>목적</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>데이터 샘플링</td>\n<td>데이터 행 (sample)</td>\n<td>bagging / bootstrap</td>\n<td>트리의 다양성 확보, overfitting 방지</td>\n</tr>\n<tr>\n<td>특성 샘플링</td>\n<td>데이터 열 (feature)</td>\n<td>무작위로 feature 선택 후 노드 분할</td>\n<td>트리 간 상관관계 감소, 다양성 극대화</td>\n</tr>\n</tbody>\n</table></div>\n"
+      },
+      {
+        "id": "s8",
+        "title": "C) 면접 예상 질문",
+        "level": 1,
+        "html": "<p><strong>Q. 랜덤 포레스트가 결정 트리에 비해 갖는 장점은?</strong></p>\n<ul>\n<li>여러 결정 트리를 쓰는 ensemble 기법이라, 단일 결정 트리의 가장 큰 단점인 overfitting 을 크게 줄인다.</li>\n<li>데이터와 변수를 무작위로 골라 다양한 트리를 만들기 때문에 일반화 성능이 좋고, 예측 정확도가 더 높다.</li>\n<li>해석이 아주 중요한 상황이 아니면 결정 트리보다 안정적이고 좋은 성능을 기대할 수 있다.</li>\n</ul>\n<p><strong>Q. 랜덤 포레스트의 단점은?</strong></p>\n<ul>\n<li>트리를 여러 개 만들어야 해서 단일 결정 트리보다 학습 시간이 길고 메모리도 많이 쓴다.</li>\n<li>수많은 트리의 예측을 종합하므로, 왜 그런 예측이 나왔는지 직관적으로 해석하기 어렵다 (black box 모델에 가깝다).</li>\n</ul>\n"
+      }
+    ],
+    "cycle": 7
+  },
+  {
+    "id": "fresh52",
+    "title": "LFU",
+    "url": "https://zzong2006.github.io/algorithms/lfu",
+    "commit": "016ac1fe335b73e96e47de496b7f101f31747473",
+    "prompt": "LRU와의 차이를 읽은 뒤, LFU의 한계와 해결 방법이 자연스럽게 이어지나요?",
+    "sections": [
+      {
+        "id": "s0",
+        "title": "A) LFU",
+        "level": 1,
+        "html": "<p>LFU(Least Frequently Used)는 사용 빈도가 가장 낮은 항목을 먼저 제거하는 replacement policy다. cache나 페이지 교체 알고리즘에서 LRU와 함께 비교된다.</p>\n"
+      },
+      {
+        "id": "s1",
+        "title": "B) LRU와의 차이",
+        "level": 1,
+        "html": "<p>LRU는 “얼마나 최근에 썼는가”를 보고, LFU는 “얼마나 자주 썼는가”를 본다. 자주 쓰이는 hot item을 오래 보존하는 데는 LFU가 유리하지만, 예전에 많이 쓰였던 항목이 계속 남는 cache pollution 문제가 생길 수 있다.</p>\n"
+      },
+      {
+        "id": "s2",
+        "title": "C) 실무에서 볼 점",
+        "level": 1,
+        "html": "<p>실제 시스템에서는 빈도에 시간 감쇠를 넣거나, LRU와 LFU를 섞어 recency와 frequency를 같이 본다. 추천, 검색, feature store cache처럼 트래픽 패턴이 크게 바뀌는 환경에서는 단순 LFU만으로는 부족한 경우가 많다.</p>\n"
+      }
+    ],
+    "cycle": 7
+  }
+]

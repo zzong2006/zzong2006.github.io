@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>글 구성 검수 · 문장 작업실</title>
+    <link rel="stylesheet" href="/flow.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="/flow.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" id="back">← 문단 검수</a><strong>글 구성 검수</strong
+      ><button id="saved" aria-live="polite">불러오는 중</button>
+    </header>
+    <main>
+      <aside>
+        <a href="/compare" class="pairLink">A/B 비교로 의견 남기기 →</a>
+        <div class="top"><b>검수할 글</b><span id="progress"></span></div>
+        <nav id="articles" aria-label="검수할 글"></nav>
+        <details open id="contents">
+          <summary>이 글의 목차</summary>
+          <nav id="toc" aria-label="목차"></nav>
+        </details>
+      </aside>
+      <article id="reader" hidden>
+        <div class="kicker">
+          <span id="number"></span><a id="source" target="_blank" rel="noreferrer">원문 열기 ↗</a>
+        </div>
+        <h1 id="title"></h1>
+        <nav id="versions" aria-label="글 버전 비교" hidden></nav>
+        <div id="prompt"></div>
+        <div id="body"></div>
+      </article>
+      <div id="panel" hidden>
+        <div class="top"><b>구성에 대한 의견</b><span id="count"></span></div>
+        <p class="desc">본문을 드래그하면 선택한 구절에 바로 의견을 남길 수 있어요.</p>
+        <label for="where">의견을 남길 위치</label
+        ><select id="where"></select>
+        <div id="quoteBox" hidden>
+          <div>
+            <button id="locate">본문에서 보기 ↑</button><button id="removeQuote">의견 삭제</button>
+          </div>
+          <blockquote id="quote"></blockquote>
+        </div>
+        <div class="choices">
+          <button id="good" aria-pressed="false">좋았어요</button
+          ><button id="weak" aria-pressed="false">아쉬워요</button>
+        </div>
+        <label for="note">메모 <span>선택</span></label>
+        <textarea
+          id="note"
+          rows="5"
+          maxlength="2000"
+          placeholder="어떤 순서가 좋았나요? 어디서 흐름이 끊겼나요?"
+        ></textarea>
+        <div id="marked"></div>
+        <button id="resume" hidden>선택한 부분으로 돌아가기 ↑</button>
+        <button id="finish" class="primary">검수 완료하고 다음 글 →</button>
+        <button id="later">건너뛰기</button>
+      </div>
+    </main>
+    <div id="selectionBar" role="toolbar" aria-label="선택한 구절에 의견 남기기" hidden>
+      <button id="quickGood"><span aria-hidden="true">✓</span> 좋았어요</button>
+      <button id="quickWeak"><span aria-hidden="true">!</span> 아쉬워요</button>
+      <button id="quickMemo">메모 쓰기</button>
+      <button id="dismiss" aria-label="선택 닫기">×</button>
+    </div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

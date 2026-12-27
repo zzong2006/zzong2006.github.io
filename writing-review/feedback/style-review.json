@@ -1,0 +1,3137 @@
+{
+  "version": 3,
+  "sourceCommit": "016ac1fe335b73e96e47de496b7f101f31747473",
+  "items": [
+    {
+      "id": "p11",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "검색 결과 재정렬",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        15,
+        17
+      ],
+      "original": "여행 앱에서 \"비 오는 날 아이와 갈 만한 실내 놀이터\" 를 검색했다고 하자. 검색 엔진은 비슷해 보이는 문서 100개를 먼저 꺼낸 다음, 하나씩 자세히 읽고 순서를 다시 정한다.\n\n두 번째 일을 맡는 모델이 cross-encoder 다. 검색어와 문서를 한 입력으로 이어 붙여 읽고 점수 하나를 낸다. 검색어의 단어와 문서의 단어를 직접 맞춰 볼 수 있어 정확하지만, 검색어가 바뀌면 같은 문서도 처음부터 다시 읽어야 한다. (Bi-Encoder vs Cross-Encoder)",
+      "proposal": "여행 앱에서 \"비 오는 날 아이와 갈 만한 실내 놀이터\"를 검색했다고 하자. 검색 엔진은 먼저 쿼리와 연관된 문서 100개를 찾고 리랭킹(Re-ranking)을 수행한다.\n\n리랭킹에 사용하는 모델 중 하나가 cross-encoder다. 모델의 input은 검색어와 문서 한 쌍이고, output은 점수 하나다. 검색어와 문서에 쓰인 단어를 함께 고려할 수 있어 정확도가 높지만, Bi-Encoder보다 연산량이 많다.",
+      "revised": "여행 앱에서 \"비 오는 날 아이와 갈 만한 실내 놀이터\"를 검색했다고 하자. 검색 엔진은 먼저 쿼리와 연관된 문서 100개를 찾고 리랭킹(Re-ranking)을 수행한다.\n\n리랭킹에 사용하는 모델 중 하나가 cross-encoder다. 모델의 input은 검색어와 문서 한 쌍이고, output은 연관도 점수 하나다. 검색어와 문서에 쓰인 단어를 함께 고려할 수 있어 정확도가 높지만, Bi-Encoder보다 연산량이 많다.",
+      "reason": "",
+      "revision": 7,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": {
+        "text": "여행 앱에서 \"비 오는 날 아이와 갈 만한 실내 놀이터\" 를 검색했다고 하자. 검색 엔진은 먼저 쿼리와 연관된 문서 100개를 찾고, 리랭킹(Re-ranking)을 수행한다.\n\n리랭킹을 수행하는 모델 중 하나는 cross-encoder 다. 검색어와 문서를 한번에 input 으로 받고, 단일 점수를 output 으로 처리한다. 검색어의 단어와 문서의 단어를 같이 살펴볼 수 있어서 정확도는 높지만, Bi-Encoder 대비 연산량이 높은 단점이 있다.",
+        "reason": "",
+        "confirmed": true,
+        "revision": 84
+      },
+      "baseline": "여행 앱에서 \"비 오는 날 아이와 갈 만한 실내 놀이터\" 를 검색했다고 하자. 검색 엔진은 먼저 쿼리와 연관된 문서 100개를 찾고, 리랭킹(Re-ranking)을 수행한다.\n\n리랭킹을 수행하는 모델 중 하나는 cross-encoder 다. 검색어와 문서를 한번에 input 으로 받고, 단일 점수를 output 으로 처리한다. 검색어의 단어와 문서의 단어를 같이 살펴볼 수 있어서 정확도는 높지만, Bi-Encoder 대비 연산량이 높은 단점이 있다.",
+      "context": {
+        "before": "",
+        "after": "비용을 정하는 네 가지\n\n검색어가 10토큰, 문서 하나가 500토큰이라고 하자. 모델은 28층짜리다.\n\n층 하나는 self-attention 과 MLP 를 묶은 블록이다. 토큰마다 벡터가 하나씩 있고, self-attention 에서 다른 토큰의 정보를 섞은 다음 MLP 에서 토큰마다 따로 계산한다. 이 블록을 28번 지나면 점수가 나온다. (Transformer)"
+      },
+      "updated": "2026-12-26T17:37:29.091994+00:00"
+    },
+    {
+      "id": "p12",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "계산량 예시",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        25,
+        27
+      ],
+      "original": "• 문서 하나를 읽을 때 입력은 510토큰이다.\n• 문서 100개면 51,000토큰이고, 토큰마다 28층을 지난다.\n• 토큰이 층 하나를 지나는 일이 검색 한 번에 약 143만 번 일어난다.",
+      "proposal": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서가 100개면 입력은 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 검색 한 번에 처리하는 토큰 수를 layer별로 합하면 약 143만 개다.",
+      "revised": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서가 100개면 입력은 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 검색 한 번에 처리하는 토큰 수를 layer별로 합하면 약 143만 개다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": {
+        "text": "• 문서 하나당 입력 사이즈는 510토큰이다.\n• 문서 100개면 51,000토큰이고, 각 토큰마다 28개의 layer 를 지난다.\n• 토큰이 layer 하나를 일이 검색 한 번에 약 143만 번 일어난다.",
+        "reason": " 토큰마다 28층을 지난다 -> 이게 무슨소린지 잘 모르겠음 28층이 어떤 맥락에서 나온건지? 이건 아예 다시 써야할듯",
+        "confirmed": false,
+        "revision": 22
+      },
+      "baseline": "• 문서 하나를 읽을 때 입력은 510토큰이다.\n• 문서 100개면 51,000토큰이고, 토큰마다 28층을 지난다.\n• 토큰이 층 하나를 지나는 일이 검색 한 번에 약 143만 번 일어난다.",
+      "context": {
+        "before": "비용을 정하는 네 가지\n\n검색어가 10토큰, 문서 하나가 500토큰이라고 하자. 모델은 28층짜리다.\n\n층 하나는 self-attention 과 MLP 를 묶은 블록이다. 토큰마다 벡터가 하나씩 있고, self-attention 에서 다른 토큰의 정보를 섞은 다음 MLP 에서 토큰마다 따로 계산한다. 이 블록을 28번 지나면 점수가 나온다. (Transformer)",
+        "after": "비용은 문서 수, 문서 길이, 층 수, 토큰 하나의 계산량을 곱한 값이다. 최적화 기법은 대부분 이 넷 중 하나를 줄인다."
+      }
+    },
+    {
+      "id": "p13",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "문단 선택",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        58,
+        58
+      ],
+      "original": "놀이터 후기가 3,000토큰이어도 검색어와 관련된 문단은 한두 개일 수 있다. 앞부분만 자르거나 관련 문단만 골라 넣으면 입력이 짧아진다. 앞부분만 자르면 뒤쪽에 있는 답을 놓치고, 문단을 고르면 고르는 모델이 하나 더 필요하다. (Snippet Selection)",
+      "proposal": "놀이터 후기가 3,000토큰이라도 검색어와 관련된 문단은 한두 개일 수 있다. 후기 앞부분만 사용하거나 관련 문단만 선택하면 입력 길이를 줄일 수 있다. 다만 앞부분만 사용하면 뒤에 나오는 답을 놓칠 수 있고, 관련 문단을 선택하려면 별도의 모델이 필요하다. (Snippet Selection)",
+      "revised": "놀이터 후기가 3,000토큰이라도 검색어와 관련된 문단은 한두 개일 수 있다. 후기 앞부분만 사용하거나 관련 문단만 선택하면 입력 길이를 줄일 수 있다. 다만 앞부분만 사용하면 뒤에 나오는 답을 놓칠 수 있고, 관련 문단을 선택하려면 별도의 모델이 필요하다. (Snippet Selection)",
+      "reason": "",
+      "revision": 1,
+      "decision": "rewrite",
+      "confirmed": false,
+      "previous": null,
+      "baseline": "놀이터 후기가 3,000토큰이어도 검색어와 관련된 문단은 한두 개일 수 있다. 앞부분만 자르거나 관련 문단만 골라 넣으면 입력이 짧아진다. 앞부분만 자르면 뒤쪽에 있는 답을 놓치고, 문단을 고르면 고르는 모델이 하나 더 필요하다. (Snippet Selection)",
+      "context": {
+        "before": "• 앞 단계에서는 단어 일치나 벡터 유사도처럼 계산이 적은 점수로 후보를 거른다.\n• cross-encoder 는 끝까지 남은 수십에서 수백 개만 읽는다.\n• 너무 많이 거르면 좋은 문서가 앞에서 빠지고, 뒤 단계는 그 문서를 되살릴 수 없다.\n\n이렇게 여러 단계로 나눈 구조가 Cascade Ranking System 이다.\n\n문서 길이 줄이기\n\n필요한 부분만 읽기",
+        "after": "중간 층에서 토큰 합치기\n\n모델이 읽는 도중에 길이를 줄이는 방법도 있다. 앞쪽 층은 모든 토큰을 읽고, 중간에서 이웃한 토큰 몇 개를 하나로 합친 뒤, 나머지 층은 짧아진 입력만 읽는다. 층별 토큰 압축(Layer-wise Token Compression, LTC)이라고 한다 \\1]."
+      },
+      "updated": "2026-12-26T16:36:16.598806+00:00"
+    },
+    {
+      "id": "p14",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "처리량과 속도",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        81,
+        81
+      ],
+      "original": "늦게 합칠수록 안전하지만 줄어드는 계산도 적다. 처리 토큰이 55%로 줄어도 처리량은 25%만 늘었듯, 계산이 준 만큼 빨라지지도 않는다. 실제 속도는 따로 측정해야 한다.",
+      "proposal": "토큰을 늦게 합칠수록 안전하지만 연산량도 덜 줄어든다. 처리할 토큰 수가 기존의 55%로 줄어도 처리량은 25%만 늘었다. 연산량이 줄어든 만큼 빨라지지는 않으므로 실제 속도는 따로 측정해야 한다.",
+      "revised": "토큰을 늦게 합칠수록 안전하지만 연산량도 감소폭이 적다. 처리할 토큰 수가 기존의 55%로 감소해도, 처리량은 25%만 개선됐다. 연산량이 줄어든 만큼 빨라지지는 않으므로 실제 속도는 따로 확인해야 한다.",
+      "reason": "",
+      "revision": 15,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": null,
+      "baseline": "늦게 합칠수록 안전하지만 줄어드는 계산도 적다. 처리 토큰이 55%로 줄어도 처리량은 25%만 늘었듯, 계산이 준 만큼 빨라지지도 않는다. 실제 속도는 따로 측정해야 한다.",
+      "context": {
+        "before": "• 중간 층에서 합치고 다시 학습하면 품질이 유지된다. 8층부터 40%로 줄였을 때 품질은 0.727 그대로였고, 처리량은 25% 늘었다.\n• 너무 일찍 합치면 다시 학습해도 품질이 떨어진다. 2층부터 20%로 줄이면 0.638 이 된다.\n• 학습 없이 붙이려면 뒤쪽 층에서 합쳐야 한다. 같은 20%라도 20층부터 줄이면 0.722, 2층부터 줄이면 0.287 이다.",
+        "after": "토큰 줄이기 연구의 흐름\n\n층을 지나면서 토큰을 줄이는 연구는 2020년 무렵부터 이어져 왔고, 방식은 크게 두 가지다."
+      },
+      "updated": "2026-12-26T16:37:38.620372+00:00"
+    },
+    {
+      "id": "p21",
+      "article": "AI 검색 엔진 개선 사례",
+      "title": "전기차 보조금 검색",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/ai-%EA%B2%80%EC%83%89-%EC%97%94%EC%A7%84-%EA%B0%9C%EC%84%A0-%EC%82%AC%EB%A1%80",
+      "lines": [
+        17,
+        17
+      ],
+      "original": "AI 비서에게 \"올해 서울에서 전기차를 사면 보조금을 얼마 받을 수 있어?\" 라고 물었다고 하자. 비서는 검색 엔진을 부르고, 돌아온 글을 읽은 다음 답을 쓴다. 답이 틀렸다면 모델이 아니라 검색이 원인일 수 있다.",
+      "proposal": "AI 어시스턴트에게 \"올해 서울에서 전기차를 사면 보조금을 얼마 받을 수 있어?\"라고 물었다고 하자. AI 어시스턴트는 검색 엔진을 호출하고 검색 결과를 읽은 뒤 답변을 작성한다. 답변이 틀렸다면 모델이 아닌 검색 과정에 문제가 있을 수 있다.",
+      "revised": "AI 어시스턴트에게 \"올해 서울에서 전기차를 사면 보조금을 얼마 받을 수 있어?\"라고 물었다고 하자. AI 어시스턴트는 검색 엔진을 호출하고 검색 결과를 읽은 뒤 답변을 작성한다. 답변이 틀렸다면 모델이 아닌 검색 과정에 문제가 있을 수 있다.",
+      "reason": "굿",
+      "revision": 2,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": null,
+      "baseline": "AI 비서에게 \"올해 서울에서 전기차를 사면 보조금을 얼마 받을 수 있어?\" 라고 물었다고 하자. 비서는 검색 엔진을 부르고, 돌아온 글을 읽은 다음 답을 쓴다. 답이 틀렸다면 모델이 아니라 검색이 원인일 수 있다.",
+      "context": {
+        "before": "",
+        "after": "1. 올해 공고 페이지가 검색 엔진에 저장되어 있지 않다.\n2. 저장은 되어 있는데 후보로 찾지 못했다.\n3. 작년 금액을 적은 블로그 글이 공고보다 위에 왔다.\n4. 공고를 찾았지만, 잘라서 넘긴 부분에 금액 표가 없다.\n5. 답은 맞았는데 느리거나 비싸다."
+      },
+      "updated": "2026-12-26T16:32:29.698741+00:00"
+    },
+    {
+      "id": "p22",
+      "article": "AI 검색 엔진 개선 사례",
+      "title": "Perplexity와 Exa 소개",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/ai-%EA%B2%80%EC%83%89-%EC%97%94%EC%A7%84-%EA%B0%9C%EC%84%A0-%EC%82%AC%EB%A1%80",
+      "lines": [
+        25,
+        25
+      ],
+      "original": "Perplexity 와 Exa 는 AI 비서가 부르는 검색 API 를 파는 회사다. 2026년 하반기에 두 회사 모두 큰 개선을 발표하면서 무엇을 고쳤는지 공개했다. 수치는 따로 적지 않으면 각 회사가 스스로 측정한 값이다.",
+      "proposal": "Perplexity와 Exa는 AI 어시스턴트가 사용하는 검색 API를 판매하는 회사다. 두 회사는 2026년 하반기에 주요 개선 사항을 발표하면서 어떤 시도를 했는지 공개했다. 구체적인 수치를 공개하지 않은 경우도 있다.",
+      "revised": "Perplexity와 Exa는 AI 어시스턴트가 사용하는 검색 API를 판매하는 회사다. 두 회사는 2026년 하반기에 주요 개선 사항을 발표하면서 어떤 시도를 했는지 공개했다. 구체적인 수치를 공개하지 않은 경우도 있다.",
+      "reason": "굿",
+      "revision": 5,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": {
+        "text": "Perplexity 와 Exa 는 AI 어시스턴트가 사용하는 검색 API 를 파는 회사다. 2026년 하반기에 두 회사 모두 큰 개선을 발표하면서 무엇을 시도했는지 공개했다. 구체적인 수치는 공개되지 않은 경우도 있다.",
+        "reason": "",
+        "confirmed": true,
+        "revision": 12
+      },
+      "baseline": "Perplexity 와 Exa 는 AI 어시스턴트가 사용하는 검색 API 를 파는 회사다. 2026년 하반기에 두 회사 모두 큰 개선을 발표하면서 무엇을 시도했는지 공개했다. 구체적인 수치는 공개되지 않은 경우도 있다.",
+      "context": {
+        "before": "AI 비서에게 \"올해 서울에서 전기차를 사면 보조금을 얼마 받을 수 있어?\" 라고 물었다고 하자. 비서는 검색 엔진을 부르고, 돌아온 글을 읽은 다음 답을 쓴다. 답이 틀렸다면 모델이 아니라 검색이 원인일 수 있다.\n\n1. 올해 공고 페이지가 검색 엔진에 저장되어 있지 않다.\n2. 저장은 되어 있는데 후보로 찾지 못했다.\n3. 작년 금액을 적은 블로그 글이 공고보다 위에 왔다.\n4. 공고를 찾았지만, 잘라서 넘긴 부분에 금액 표가 없다.\n5. 답은 맞았는데 느리거나 비싸다.",
+        "after": "한눈에 보기\n\n• 많이 저장하기보다 잘 골라 담는다. Perplexity 는 문서 3,000억 개를 저장하고도 1,000억 개만 검색에 쓴다.\n• 벡터를 메모리에서 SSD 로 옮긴다. 서버를 늘리지 않고 더 많은 문서를 검색하기 위해서다.\n• 순서를 정할 때 출처의 신뢰도를 함께 본다."
+      },
+      "updated": "2026-12-26T16:35:46.147617+00:00"
+    },
+    {
+      "id": "p23",
+      "article": "AI 검색 엔진 개선 사례",
+      "title": "검색 후보 선정",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/ai-%EA%B2%80%EC%83%89-%EC%97%94%EC%A7%84-%EA%B0%9C%EC%84%A0-%EC%82%AC%EB%A1%80",
+      "lines": [
+        94,
+        94
+      ],
+      "original": "수많은 문서에서 후보를 꺼내는 방법은 둘이다. 단어가 일치하는 문서를 찾는 방법(BM25)과, 뜻이 비슷한 문서를 찾는 방법(벡터 검색)이다. \"보조금\" 을 물었는데 공고에는 \"구매 지원금\" 이라고 적혀 있으면 두 번째 방법이 필요하다. 두 회사 모두 둘을 함께 쓴다.",
+      "proposal": "수많은 문서에서 후보를 찾는 방법은 두 가지다. 단어가 일치하는 문서를 찾는 방법(BM25)과 의미가 비슷한 문서를 찾는 방법(벡터 검색)이다. \"보조금\"으로 검색했는데 공고에 \"구매 지원금\"이라고 적혀 있다면 벡터 검색이 필요하다. 두 회사 모두 두 가지 방법을 사용한다.",
+      "revised": "수많은 문서에서 후보를 찾는 방법은 두 가지다. 단어가 일치하는 문서를 찾는 방법(BM25)과 의미가 비슷한 문서를 찾는 방법(벡터 검색)이다. \"보조금\"으로 검색했는데 공고에 \"구매 지원금\"이라고 적혀 있다면 벡터 검색이 필요하다. 두 회사 두 가지 방법을 모두 사용한다.",
+      "reason": "",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": {
+        "text": "수많은 문서에서 후보를 찾는 방식은 두가지가 있다. 단어가 일치하는 문서를 찾는 방법(BM25)과, 뜻이 비슷한 문서를 찾는 방법(벡터 검색)이다. \"보조금\" 을 물었는데 공고에는 \"구매 지원금\" 이라고 적혀 있으면 두 번째 방법이 필요하다. 두 회사 모두 두 가지 방법을 사용한다.",
+        "reason": "",
+        "confirmed": true,
+        "revision": 14
+      },
+      "baseline": "수많은 문서에서 후보를 찾는 방식은 두가지가 있다. 단어가 일치하는 문서를 찾는 방법(BM25)과, 뜻이 비슷한 문서를 찾는 방법(벡터 검색)이다. \"보조금\" 을 물었는데 공고에는 \"구매 지원금\" 이라고 적혀 있으면 두 번째 방법이 필요하다. 두 회사 모두 두 가지 방법을 사용한다.",
+      "context": {
+        "before": "• 페이지 하나에서는 본문, 메타데이터, embedding 같은 값이 수십 개 나온다. 본문이 바뀌면 embedding 도 다시 계산해야 한다.\n• Exa 의 exa-d 는 스프레드시트의 수식처럼 \"이 값은 저 값에서 나온다\" 는 관계만 적게 한다.\n• 어떤 값을 다시 계산할지는 시스템이 관계를 따라가 정하므로, 바뀐 부분만 새로 계산한다.\n\n후보 찾기",
+        "after": "Embedding 모델\n\n벡터 검색의 품질은 글을 벡터로 바꾸는 embedding 모델에 달려 있다.\n\n• Exa 는 모델을 계속 키운다. 2.0 은 GPU(H200) 144장으로 한 달 넘게 학습했고, 3.0 은 그보다 큰 모델을 더 많은 데이터로 학습했다. 3.1 에서는 데이터의 품질을 높였다. 모델의 크기와 구조는 공개하지 않았다.\n• Perplexity 는 문단의 앞뒤를 함께 본다. \"금액은 아래 표와 같다\" 라는 문단만 벡터로 바꾸면 무슨 금액인지 알 수 없다. 문서 전체를 보면서 문단의 벡터를 만들면 \"전기차 보조금\" 이라는 맥락이 남는다. 이런 모델을 contextual embedding 이라고 한다."
+      },
+      "updated": "2026-12-26T17:36:37.352536+00:00"
+    },
+    {
+      "id": "p24",
+      "article": "AI 검색 엔진 개선 사례",
+      "title": "벡터 압축",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/ai-%EA%B2%80%EC%83%89-%EC%97%94%EC%A7%84-%EA%B0%9C%EC%84%A0-%EC%82%AC%EB%A1%80",
+      "lines": [
+        110,
+        110
+      ],
+      "original": "벡터 하나가 8,192바이트에서 32바이트로, 256분의 1이 된다. 잃어버린 정확도는 후보를 넉넉히 꺼낸 뒤 줄이지 않은 벡터로 다시 채점해 보충한다.",
+      "proposal": "벡터 하나의 크기는 8,192바이트에서 32바이트로 줄어 기존의 256분의 1이 된다. 압축으로 떨어진 정확도를 높이기 위해 후보를 충분히 추출한 뒤 원본 벡터로 점수를 다시 계산한다.",
+      "revised": "벡터 하나의 크기는 8,192바이트에서 32바이트로 줄어 기존의 256분의 1이 된다. 압축으로 떨어진 정확도를 높이기 위해 후보를 충분히 추출한 뒤 원본 벡터로 점수를 다시 계산한다.",
+      "reason": "굿",
+      "revision": 2,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": {
+        "text": "벡터 하나가 8,192바이트에서 32바이트로, 256분의 1이 된다. 잃어버린 정확도는 후보를 충분히 추출하고, 원본 벡터로 다시 측정해서 보충한다.",
+        "reason": "보충한다.. 이게 무슨소리지",
+        "confirmed": false,
+        "revision": 15
+      },
+      "baseline": "벡터 하나가 8,192바이트에서 32바이트로, 256분의 1이 된다. 잃어버린 정확도는 후보를 넉넉히 꺼낸 뒤 줄이지 않은 벡터로 다시 채점해 보충한다.",
+      "context": {
+        "before": "벡터 줄이기\n\n벡터는 정확할수록 크다. Exa 가 2024년에 공개한 방법은 벡터 하나를 두 번 줄인다.\n\n1. 숫자 4,096개 가운데 앞 256개만 쓴다. 앞부분만 잘라도 뜻이 남도록 모델을 학습해 두었기 때문이다. 이런 학습법을 Matryoshka 라고 한다.\n2. 숫자 하나를 16비트에서 1비트로 바꾼다. 0보다 크면 1, 아니면 −1 이다. (Quantization)",
+        "after": "모든 벡터를 비교하지도 않는다. 비슷한 문서끼리 10만 개 묶음으로 나눠 두고, 검색어와 가까운 묶음만 살펴본다. (IVF)\n\n벡터를 SSD 로 옮기기"
+      },
+      "updated": "2026-12-26T16:55:24.900766+00:00"
+    },
+    {
+      "id": "p31",
+      "article": "한국어 검색 토크나이징",
+      "title": "어절과 단어",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        38,
+        42
+      ],
+      "original": "한국어는 띄어쓰기 단위(어절)가 단어가 아니다. 한 어절에 여러 조각이 붙어 있다.\n\n• 조사: 캠핑의자를, 캠핑의자가 는 공백으로 자르면 캠핑의자 와 다른 term 이 된다.\n• 어미: 팝니다, 팔아요, 팔았던 은 모두 팔다 인데 글자가 다르다.\n• 복합명사: 캠핑의자 를 붙여 쓰는 사람도 있고 캠핑 의자 로 띄어 쓰는 사람도 있다.",
+      "proposal": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다.\n\n• 조사: 공백을 기준으로 나누면 ‘캠핑의자를’, ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미: ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사: ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다.",
+      "revised": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다.\n\n• 조사: 공백을 기준으로 나누면 ‘캠핑의자를’, ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미: ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사: ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": null,
+      "baseline": "한국어는 띄어쓰기 단위(어절)가 단어가 아니다. 한 어절에 여러 조각이 붙어 있다.\n\n• 조사: 캠핑의자를, 캠핑의자가 는 공백으로 자르면 캠핑의자 와 다른 term 이 된다.\n• 어미: 팝니다, 팔아요, 팔았던 은 모두 팔다 인데 글자가 다르다.\n• 복합명사: 캠핑의자 를 붙여 쓰는 사람도 있고 캠핑 의자 로 띄어 쓰는 사람도 있다.",
+      "context": {
+        "before": "• n-gram 은 사전 없이 글자 조각으로 자른다.\n  • 오타와 신조어도 조각 일부가 겹쳐서 찾는다.\n  • 색인이 크고, 조각만 같은 엉뚱한 글이 함께 걸린다.\n• 실무에서는 같은 제목을 두 방식으로 함께 색인한다.\n  • 두 필드에서 함께 찾고, 형태소 쪽 점수에 가중치를 더 준다.\n\n공백으로 자르면 안 되는 이유",
+        "after": "캠핑 의자 로 검색하면 공백 기준 term 은 캠핑, 의자 다. doc1 의 term 은 캠핑의자, 팝니다 라서 하나도 안 겹친다. 영어처럼 공백으로 자르고 끝에 붙은 -s 만 떼는 방식으로는 이 문제를 못 푼다."
+      }
+    },
+    {
+      "id": "p32",
+      "article": "한국어 검색 토크나이징",
+      "title": "형태소 분석기",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        48,
+        48
+      ],
+      "original": "형태소는 뜻을 가진 가장 작은 말 단위다 (Morphemes). 형태소 분석기는 어절을 형태소로 자르고 품사를 붙인다. Elasticsearch 에서는 Lucene 에 들어 있는 nori 를 쓴다.",
+      "proposal": "형태소(Morphemes)는 의미를 지닌 가장 작은 언어 단위다. 형태소 분석기는 어절을 형태소로 나누고 각 형태소에 품사를 부여한다. Elasticsearch에서는 Lucene에 포함된 nori를 사용한다.",
+      "revised": "형태소(Morphemes)는 의미를 지닌 가장 작은 언어 단위다. 형태소 분석기는 어절을 형태소로 나누고 각 형태소에 품사를 부여한다. Elasticsearch에서는 Lucene에 포함된 nori를 사용한다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": null,
+      "baseline": "형태소는 뜻을 가진 가장 작은 말 단위다 (Morphemes). 형태소 분석기는 어절을 형태소로 자르고 품사를 붙인다. Elasticsearch 에서는 Lucene 에 들어 있는 nori 를 쓴다.",
+      "context": {
+        "before": "캠핑 의자 로 검색하면 공백 기준 term 은 캠핑, 의자 다. doc1 의 term 은 캠핑의자, 팝니다 라서 하나도 안 겹친다. 영어처럼 공백으로 자르고 끝에 붙은 -s 만 떼는 방식으로는 이 문제를 못 푼다.\n\n형태소 분석",
+        "after": "• nori 는 mecab-ko-dic 사전을 보고 문장을 형태소로 자른다.\n• 그다음 조사 · 어미 · 감탄사 · 부사처럼 검색에 쓸모없는 품사를 뺀다 (nori_part_of_speech 필터).\n\n예시 제목을 nori 로 자른 결과다 (Lucene 9.12.1 의 KoreanAnalyzer 기본 설정, 2026-11-22 실행)."
+      },
+      "updated": "2026-12-26T17:41:30.623248+00:00"
+    },
+    {
+      "id": "p33",
+      "article": "한국어 검색 토크나이징",
+      "title": "‘스벅’ 검색 결과",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        83,
+        84
+      ],
+      "original": "• 줄임말: 스벅 은 혼자 검색하면 벅 이 남지만, doc3 제목 안에서는 스, 벅 이 감탄사 · 부사로 분석돼 둘 다 빠진다.\n  • 검색어와 제목에 똑같은 스벅 이 있는데도 결과가 0 건이다.",
+      "proposal": "• 줄임말: ‘스벅’만 검색하면 ‘벅’이 남지만, doc3의 제목에서는 ‘스’와 ‘벅’이 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다.",
+      "revised": "• 줄임말: ‘스벅’만 검색하면 ‘벅’이 남지만, doc3의 제목에서는 ‘스’와 ‘벅’이 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": null,
+      "baseline": "• 줄임말: 스벅 은 혼자 검색하면 벅 이 남지만, doc3 제목 안에서는 스, 벅 이 감탄사 · 부사로 분석돼 둘 다 빠진다.\n  • 검색어와 제목에 똑같은 스벅 이 있는데도 결과가 0 건이다.",
+      "context": {
+        "before": "같은 분석기로 사전에 없는 말이 든 제목을 자른 결과다.\n\n\n아이폰 케이스 팝니다   → 아이폰, 케이스, 팝, 니다\n아이퐁                 → 퐁\n스벅 기프티콘          → 기프, 티, 콘\n스벅                   → 벅\n꾸안꾸 니트 팝니다     → 꿉, 꿉, 니트, 팝, 니\n에어팟프로 미개봉       → 에어, 팟, 프로, 미, 개봉\n\n\n• 오타: 아이퐁 은 아이(감탄사) 와 퐁 으로 잘리고 아이 가 빠져 퐁 만 남는다.\n  • doc2 의 아이폰 과 겹치는 term 이 없어서 doc2 를 못 찾는다.",
+        "after": "• 신조어: 꾸안꾸(꾸민 듯 안 꾸민 듯)는 뜻 없는 꿉, 꿉 이 된다.\n• 상품명: 에어팟 은 에어, 팟 으로, 미개봉 은 미, 개봉 으로 쪼개진다.\n• 흔한 말도 틀린다. 팝니다 가 동사 팔다 가 아니라 명사 팝 으로 분석된다.\n\n같은 말도 앞뒤 문맥에 따라 다르게 잘린다.\n\n• 형태소 분석기는 문장 전체에서 가장 그럴듯한 분석을 고른다.\n• 그래서 사전에 없는 말은 혼자 있을 때와 문장 속에 있을 때 결과가 달라진다.\n• 검색어는 짧고 제목은 길어서, 같은 말이 양쪽에서 다른 term 이 되기 쉽다."
+      }
+    },
+    {
+      "id": "p34",
+      "article": "한국어 검색 토크나이징",
+      "title": "n-gram 설명",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        112,
+        112
+      ],
+      "original": "n-gram 은 단어를 글자 n 개씩 한 칸씩 밀며 자른 조각이다 (n-gram). 한국어 검색에서는 두 글자씩 자르는 bigram 을 흔히 쓴다. Elasticsearch 의 ngram tokenizer 에 최소 · 최대 길이를 2 로 주고, 글자와 숫자만 단어로 보게 하면 이렇게 잘린다.",
+      "proposal": "n-gram은 단어에서 한 글자씩 이동하며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다.",
+      "revised": "n-gram은 단어에서 한 글자씩 이동하며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": null,
+      "baseline": "n-gram 은 단어를 글자 n 개씩 한 칸씩 밀며 자른 조각이다 (n-gram). 한국어 검색에서는 두 글자씩 자르는 bigram 을 흔히 쓴다. Elasticsearch 의 ngram tokenizer 에 최소 · 최대 길이를 2 로 주고, 글자와 숫자만 단어로 보게 하면 이렇게 잘린다.",
+      "context": {
+        "before": "사전에 있는 복합명사를 어떻게 남길지는 decompound_mode 로 정한다.\n\n• discard (기본값): 쪼갠 조각만 남긴다 (가곡역 → 가곡, 역).\n• mixed: 원래 말과 조각을 함께 남긴다 (가곡역 → 가곡역, 가곡, 역).\n• none: 쪼개지 않는다.\n\nn-gram",
+        "after": "캠핑의자 팝니다       → 캠핑, 핑의, 의자, 팝니, 니다\n아이폰 케이스 팝니다   → 아이, 이폰, 케이, 이스, 팝니, 니다\n스벅 기프티콘          → 스벅, 기프, 프티, 티콘\n바지락 1kg            → 바지, 지락, 1k, kg\n청바지 팝니다         → 청바, 바지, 팝니, 니다"
+      }
+    },
+    {
+      "id": "fresh01",
+      "batch": "A",
+      "article": "A/B Test 함정",
+      "role": "실험 결과",
+      "title": "A/B 테스트",
+      "source": "https://zzong2006.github.io/recommendation_system/ab-test-%ED%95%A8%EC%A0%95",
+      "lines": [
+        25,
+        25
+      ],
+      "original": "클릭률 전체로는 유의하지 않았다. 그래서 신규/재방문, 기기, 연령대로 세그먼트 10 개를 만들어 하나씩 검정했더니 \"20대 iOS 사용자\" 에서 p-값 0.03 이 나왔다.",
+      "baseline": "클릭률 전체로는 유의하지 않았다. 그래서 신규/재방문, 기기, 연령대로 세그먼트 10 개를 만들어 하나씩 검정했더니 \"20대 iOS 사용자\" 에서 p-값 0.03 이 나왔다.",
+      "previous": null,
+      "proposal": "전체 클릭률에서는 유의한 차이가 없었다. 그래서 신규·재방문 여부, 기기, 연령대를 기준으로 10개 세그먼트로 나눠 각각 검정했다. 그중 \"20대 iOS 사용자\"의 p-값은 0.03이었다.",
+      "revised": "전체 클릭률에서는 유의한 차이가 없었다. 그래서 신규·재방문 여부, 기기, 연령대를 기준으로 10개 세그먼트로 나눠 각각 검정했다. 그중 \"20대 iOS 사용자\"의 p-값은 0.03이었다.",
+      "reason": "굿",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "지표와 세그먼트를 여러 개 검정할 때",
+        "after": "유의수준 0.05 는 검정 하나에서 우연히 유의가 나올 확률이다. 검정을 여러 번 하면 그중 하나라도 우연히 유의할 확률이 커진다.\n\n• 검정 1 번: 5%\n• 검정 5 번: 23%"
+      },
+      "updated": "2026-12-26T17:25:35.500079+00:00"
+    },
+    {
+      "id": "fresh02",
+      "batch": "A",
+      "article": "Dynamic Batching",
+      "role": "실행 조건",
+      "title": "Dynamic Batching",
+      "source": "https://zzong2006.github.io/mlops/dynamic-batching",
+      "lines": [
+        35,
+        35
+      ],
+      "original": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "baseline": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "previous": null,
+      "proposal": "• 동적 배치(dynamic batching)에서는 서버가 요청을 대기열에 모은다. 최대 배치 크기만큼 요청이 쌓이거나 첫 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다.",
+      "revised": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 최대 배치 크기만큼 요청이 쌓이거나, 첫번째 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다.",
+      "reason": " 첫번째 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다. -> 약간 애매한데.. 다시 써줘도 좋을듯 전반적으로 괜찮긴해",
+      "revision": 10,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "정적 배치는 정해진 개수가 찰 때까지 기다리고, 동적 배치는 개수나 시간 중 먼저 닿는 쪽에서 실행한다.\n\n• 정적 배치 (static batching): 배치 크기를 정해 두고 그만큼 모일 때까지 기다린다. 요청이 적은 시간대에는 개수가 찰 때까지 계속 기다리므로 실시간 서빙에는 맞지 않다. 미리 모아 둔 데이터를 한꺼번에 처리하는 오프라인 추론 (batch inference) 에서 쓴다.",
+        "after": "아래 그림은 최대 배치 크기 4, 최대 대기 시간 2 ms 인 동적 배치가 두 경우에 언제 실행되는지 보여 준다. 주황 점은 요청이 도착한 시각이고, 회색 띠는 첫 요청부터 2 ms 동안의 대기 구간이다."
+      },
+      "updated": "2026-12-26T17:09:33.024191+00:00"
+    },
+    {
+      "id": "fresh03",
+      "batch": "A",
+      "article": "Kafka",
+      "role": "동작 원리",
+      "title": "Kafka",
+      "source": "https://zzong2006.github.io/data_engineering/kafka",
+      "lines": [
+        58,
+        58
+      ],
+      "original": "• 가장 중요한 점은 consumer 가 데이터를 읽어들여도, 다른 consumer 가 데이터를 읽을 수 있도록, 파티션에 존재하는 데이터는 사라지지 않는다는 점이다.",
+      "baseline": "• 가장 중요한 점은 consumer 가 데이터를 읽어들여도, 다른 consumer 가 데이터를 읽을 수 있도록, 파티션에 존재하는 데이터는 사라지지 않는다는 점이다.",
+      "previous": null,
+      "proposal": "• consumer가 데이터를 읽어도 파티션에서 해당 데이터가 삭제되지는 않는다. 따라서 다른 consumer도 같은 데이터를 읽을 수 있다.",
+      "revised": "• consumer가 데이터를 읽어도 파티션에서 해당 데이터가 삭제되지는 않는다. 따라서 다른 consumer도 같은 데이터를 읽을 수 있다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "• 특정 Topic 에 접근한 consumer 는 데이터를 가장 오래된 순서대로 가져가게 된다.\n• 하지만 동일한 파티션 내에서만 그 순서가 보장된다.\n• 모든 데이터를 다 읽었다면, producer 가 추가적으로 데이터를 전송할 때 까지 기다리게 된다.\n• 일반적으로 제한 시간을 정해서, 그 시간을 초과하면 consumer 동작을 중지시킬 수 있다.",
+        "after": "Kafka Terms\n\n카프카에 관련된 다양한 용어들을 설명하기 위한 곳"
+      },
+      "updated": "2026-12-26T17:05:41.726418+00:00"
+    },
+    {
+      "id": "fresh04",
+      "batch": "A",
+      "article": "Deep Neural Networks for YouTube Recommendations",
+      "role": "지표 선택",
+      "title": "YouTube 추천 논문",
+      "source": "https://zzong2006.github.io/papers/recommender_system/deep-neural-networks-for-youtube-recommendations",
+      "lines": [
+        76,
+        76
+      ],
+      "original": "• CTR 의 경우는 낚시성 비디오들을 promote 해주는 경향이 있기 때문에 시청 시간 (watch time) 이 사용자의 흥미를 잡아내는데 더 나음",
+      "baseline": "• CTR 의 경우는 낚시성 비디오들을 promote 해주는 경향이 있기 때문에 시청 시간 (watch time) 이 사용자의 흥미를 잡아내는데 더 나음",
+      "previous": null,
+      "proposal": "• CTR을 기준으로 하면 낚시성 동영상이 유리해지는 경향이 있어, 사용자의 관심을 파악하는 데는 시청 시간(watch time)이 더 적합함",
+      "revised": "• CTR을 기준으로 하면 낚시성 동영상이 유리해지는 경향이 있어, 사용자의 관심을 파악하는 데는 시청 시간(watch time)이 더 적합함",
+      "reason": "굿",
+      "revision": 2,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "• Ranking\n• a deep neural network with similar architecture as candidate generation to assign an independent score to each video impression using logistic regression\n• expected watch time per impression 을 기준으로 A/B test 진행",
+        "after": "• Deep ranking network architecture"
+      },
+      "updated": "2026-12-26T16:59:18.227452+00:00"
+    },
+    {
+      "id": "fresh05",
+      "batch": "A",
+      "article": "Campus Bikes",
+      "role": "알고리즘 풀이",
+      "title": "Campus Bikes",
+      "source": "https://zzong2006.github.io/algorithms/problems/campus-bikes",
+      "lines": [
+        82,
+        82
+      ],
+      "original": "LeetCode 의 제약에서는 좌표가 0 이상 1000 미만이라 거리가 최대 1998 이다. 거리가 이렇게 작은 정수면 정렬하지 않고 거리마다 바구니를 두어 쌍을 담을 수 있다 (bucket sort).",
+      "baseline": "LeetCode 의 제약에서는 좌표가 0 이상 1000 미만이라 거리가 최대 1998 이다. 거리가 이렇게 작은 정수면 정렬하지 않고 거리마다 바구니를 두어 쌍을 담을 수 있다 (bucket sort).",
+      "previous": null,
+      "proposal": "LeetCode의 제약 조건에서 좌표는 0 이상 1000 미만이므로 최대 거리는 1998이다. 이처럼 거리가 작은 정수라면 쌍을 직접 정렬하는 대신 거리별 버킷에 나눠 담을 수 있다(bucket sort).",
+      "revised": "LeetCode의 제약 조건에서 좌표는 0 이상 1000 미만이므로 최대 거리는 1998이다. 이처럼 거리가 작은 정수라면 쌍을 직접 정렬하는 대신 거리별 버킷에 나눠 담을 수 있다(bucket sort).",
+      "reason": "",
+      "revision": 1,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "작업자에게 짝이 있는지는 answer[i] == -1 로, 자전거는 used 로 확인한다. 쌍이 n × m 개라 정렬에 O(nm log nm) 이 든다.\n\n정렬 없이 거리별로 담기",
+        "after": "• 작업자 번호, 자전거 번호 순서로 이중 루프를 돌며 담으면 바구니 안의 쌍은 이미 (작업자 번호, 자전거 번호) 순서다.\n• 그래서 거리 0 바구니부터 차례로 꺼내기만 하면 튜플로 정렬한 것과 같은 순서가 된다."
+      },
+      "updated": "2026-12-26T16:59:32.978371+00:00"
+    },
+    {
+      "id": "fresh06",
+      "batch": "A",
+      "article": "Low-Rank Adaptation (LoRA)",
+      "role": "논문 가설",
+      "title": "LoRA",
+      "source": "https://zzong2006.github.io/generative_ai/training/lora",
+      "lines": [
+        107,
+        107
+      ],
+      "original": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "baseline": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "previous": null,
+      "proposal": "원 논문에서는 새 작업에 맞출 때의 변화량이 고차원 행렬이더라도 실제로는 몇 개의 방향만 사용한다고 가정했다. 이를 두고 변화량의 \"intrinsic rank\"가 낮다고 표현했다.",
+      "revised": "원 논문에서는 새 작업에 맞출 때의 변화량이 고차원 행렬이더라도 실제로는 몇 개의 방향만 사용한다고 가정했다. 이를 두고 변화량의 \"intrinsic rank\"가 낮다고 표현했다.",
+      "reason": "새 작업에 맞출 때의 변화량이  -> 뭔소리임",
+      "revision": 4,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "낮은 rank 로 충분한 이유",
+        "after": "• 사전학습 모델은 이미 일반적인 표현을 배웠다. 새 작업은 그 위에서 몇 방향만 조정하면 된다는 직관이다.\n• 실험에서도 GPT-3 175B 는 많은 작업에서 $r = 1$ 로도 높은 rank 와 비슷한 성능을 냈다."
+      },
+      "updated": "2026-12-26T17:25:53.001896+00:00"
+    },
+    {
+      "id": "fresh07",
+      "batch": "A",
+      "article": "Confidence Interval (CI)",
+      "role": "개념 정의",
+      "title": "신뢰 구간",
+      "source": "https://zzong2006.github.io/statistic/confidence-interval",
+      "lines": [
+        43,
+        43
+      ],
+      "original": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "baseline": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "previous": null,
+      "proposal": "서로 다른 관측값으로 같은 방식의 구간 추정(interval estimation)을 반복할 때, 추정한 구간의 95%가 실제 모수(parameter)를 포함하면 이를 95% 신뢰 구간이라고 한다.",
+      "revised": "서로 다른 관측값으로 같은 방식의 구간 추정(interval estimation)을 반복할 때, 추정한 구간의 95%가 실제 모수(parameter)를 포함하면 이를 95% 신뢰 구간이라고 한다.",
+      "reason": "95% 신뢰 구간이란,  이렇게 필요한 두괄식을 앞에 붙이는건 좋아",
+      "revision": 3,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "3. Example\n\n3.1. 95% 신뢰 구간",
+        "after": "동전을 100 번 던져서 앞면이 44 번 나왔을 때, 앞면이 나올 확률 $p$ 이 50% 라는 것이 적합한지 95% 신뢰 구간을 통해 판단하라.\n$p$ 의 신뢰 구간은 (0.343, 0.537) 이며, 다음을 통해 계산할 수 있다."
+      },
+      "updated": "2026-12-26T17:04:22.582308+00:00"
+    },
+    {
+      "id": "fresh08",
+      "batch": "A",
+      "article": "Memory-Mapped File (mmap)",
+      "role": "지연 시간 계산",
+      "title": "mmap",
+      "source": "https://zzong2006.github.io/os/mmap",
+      "lines": [
+        84,
+        84
+      ],
+      "original": "• 검색 한 번에 점 1,000 개를 들르고 그중 절반이 메모리에 없으면, 디스크 읽기 500 번에 100 마이크로초씩 50 ms 가 더해진다.",
+      "baseline": "• 검색 한 번에 점 1,000 개를 들르고 그중 절반이 메모리에 없으면, 디스크 읽기 500 번에 100 마이크로초씩 50 ms 가 더해진다.",
+      "previous": null,
+      "proposal": "• 검색 한 번에 1,000개의 점을 방문하고 그중 절반이 메모리에 없다면 디스크를 500번 읽어야 한다. 한 번 읽는 데 100마이크로초가 걸리면 검색 시간이 50 ms 늘어난다.",
+      "revised": "• 검색 한 번에 1,000개의 point 를 방문하고 그중 절반이 메모리에 없다면 디스크를 500번 읽어야 한다. 한 번 읽는 데 100 μs가 걸리면 검색 시간이 50 ms 늘어난다.",
+      "reason": "",
+      "revision": 10,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "파일을 앞에서부터 차례로 읽으면 운영체제가 다음 페이지를 미리 읽어 두지만, 여기저기 건너뛰며 읽으면 그럴 수 없다.\n\n• 그래프 기반 벡터 검색(HNSW)은 한 점에서 이웃으로 옮겨 갈 때마다 파일의 다른 위치를 읽는다.\n• 이웃이 파일에서 멀리 저장돼 있으면 옮길 때마다 다른 페이지를 건드린다.",
+        "after": "• 그래서 디스크에서 읽을 그래프는 이웃을 가까이 저장하도록 처음부터 설계하기도 한다 (Vamana, DiskANN)."
+      },
+      "updated": "2026-12-26T17:28:54.374674+00:00"
+    },
+    {
+      "id": "fresh09",
+      "batch": "B",
+      "article": "Bloom Filter",
+      "role": "판정 조건",
+      "title": "Bloom Filter",
+      "source": "https://zzong2006.github.io/database/data_structure/bloom-filter",
+      "lines": [
+        25,
+        25
+      ],
+      "original": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "baseline": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "previous": null,
+      "proposal": "원소를 추가할 때와 같은 k개의 해시 함수로 k개의 비트 위치를 찾고 값이 모두 1인지 확인한다. 하나라도 0이면 해당 원소는 집합에 없다. 모두 1이면 집합에 있을 수 있다.",
+      "revised": "원소를 추가할 때와 같은 k개의 해시 함수로 k개의 비트 위치를 찾고 값이 모두 1인지 확인한다. 하나라도 0이면 해당 원소는 집합에 없다. 모두 1이면 집합에 있을 수 있다.",
+      "reason": "뭔소리야..",
+      "revision": 6,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "원소 추가\n\n각 k 개의 해시 함수를 통과시켜 k 개의 bit position 을 얻은 뒤에 1 로 설정한다.\n\n원소 질의",
+        "after": "예시\n\n집합 {x, y, z} 를 표현한 예시다. 색이 있는 화살표는 각 집합의 원소들이 bit array 내에 매핑된 포지션을 나타낸다. 또한 m=18 이고 k=3 이다."
+      },
+      "updated": "2026-12-26T17:32:54.502138+00:00"
+    },
+    {
+      "id": "fresh10",
+      "batch": "B",
+      "article": "Accuracy",
+      "role": "두 모델 비교",
+      "title": "Accuracy와 AUC",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/accuracy",
+      "lines": [
+        34,
+        35
+      ],
+      "original": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "baseline": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "previous": null,
+      "proposal": "1. 모든 메일에 똑같이 낮은 점수를 줘서 전부 정상으로 분류하면 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매길 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델의 AUC는 1이다. 하지만 기준값을 그 점수보다 높게 설정하면 스팸도 정상으로 분류하므로 Accuracy는 똑같이 99%다.",
+      "revised": "1. 모든 메일에 똑같이 낮은 점수를 줘서 전부 정상으로 분류하면 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매길 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델의 AUC는 1이다. 하지만 기준값을 그 점수보다 높게 설정하면 스팸도 정상으로 분류하므로 Accuracy는 똑같이 99%다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• Accuracy 를 계산하려면 \"점수가 0.5 이상이면 스팸\" 처럼 기준값 (threshold) 을 먼저 정해야 한다. 기준값을 바꾸면 Accuracy 도 바뀐다.\n• AUC 는 기준값을 처음부터 끝까지 바꿔 본 결과를 숫자 하나로 줄인 값이다.\n• 스팸 한 통과 정상 메일 한 통을 무작위로 골랐을 때, 스팸 점수가 더 높을 확률과 같다.\n\n앞의 스팸 1 통 예시로 두 값을 나란히 놓으면 차이가 드러난다.",
+        "after": "Accuracy 가 같아도 순서를 매기는 능력은 전혀 다를 수 있다."
+      }
+    },
+    {
+      "id": "fresh11",
+      "batch": "B",
+      "article": "KV Cache",
+      "role": "처리 과정",
+      "title": "KV Cache",
+      "source": "https://zzong2006.github.io/generative_ai/inference/kv-cache",
+      "lines": [
+        53,
+        53
+      ],
+      "original": "• Prefill 은 프롬프트 전체를 한 번에 넣어 캐시를 채운다. 「오늘 날씨가 정말」 세 토큰의 K·V 를 모든 층에서 한꺼번에 계산해 캐시에 쓰고, 첫 출력 「좋다」 를 낸다.",
+      "baseline": "• Prefill 은 프롬프트 전체를 한 번에 넣어 캐시를 채운다. 「오늘 날씨가 정말」 세 토큰의 K·V 를 모든 층에서 한꺼번에 계산해 캐시에 쓰고, 첫 출력 「좋다」 를 낸다.",
+      "previous": null,
+      "proposal": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 모든 층에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장하고 첫 토큰 「좋다」를 출력한다.",
+      "revised": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 모든 층에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장하고 첫 토큰 「좋다」를 출력한다.",
+      "reason": "모든 층에서 -> 이 층 자체에 대한 \"층\" 단어가 좀 어색해..",
+      "revision": 3,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "그림 읽는 법: 왼쪽에서 오른쪽으로 시간이 흐른다. 주황 칸은 그 단계에 캐시에 새로 쓴 key·value, 파랑 칸은 캐시에서 읽은 key·value 다. 아래 띠가 두 단계의 차이다.",
+        "after": "• 토큰이 수천 개면 가중치를 한 번 읽어 와 많은 토큰에 곱하는 큰 행렬곱이 된다. 그래서 GPU 의 연산 속도가 병목이다.\n• Decode 는 직전 출력 한 토큰을 넣어 캐시에 한 칸 붙이고, 캐시 전체를 읽는다. 답변이 끝날 때까지 반복한다.\n• 토큰 하나 때문에 가중치 전체와 캐시 전체를 메모리에서 읽지만 계산할 양은 적다. 그래서 메모리 대역폭이 병목이다 (Sarathi-Serve 1장·3.1절, DistServe 2.1절)."
+      },
+      "updated": "2026-12-26T17:11:49.097073+00:00"
+    },
+    {
+      "id": "fresh12",
+      "batch": "B",
+      "article": "Multi-Armed Bandit (MAB)",
+      "role": "문제 설정",
+      "title": "Multi-Armed Bandit",
+      "source": "https://zzong2006.github.io/recommendation_system/multi-armed-bandit",
+      "lines": [
+        22,
+        22
+      ],
+      "original": "Recommendation System 에서는 서로 다른 반응률이 존재하는 여러 콘텐츠가 있고, 정해진 횟수만큼 콘텐츠를 추천 결과에 노출해볼 수 있을 때, 어떤 순서로 콘텐츠를 노출해야 가장 클릭을 많이 받을 수 있을지 찾는 문제로 변환한다.",
+      "baseline": "Recommendation System 에서는 서로 다른 반응률이 존재하는 여러 콘텐츠가 있고, 정해진 횟수만큼 콘텐츠를 추천 결과에 노출해볼 수 있을 때, 어떤 순서로 콘텐츠를 노출해야 가장 클릭을 많이 받을 수 있을지 찾는 문제로 변환한다.",
+      "previous": null,
+      "proposal": "Recommendation System에서는 콘텐츠마다 반응률이 다르고 추천 결과에 노출할 수 있는 횟수는 정해져 있다. 이때 어떤 순서로 콘텐츠를 노출해야 가장 많은 클릭을 얻을 수 있는지 찾는 문제로 바꿔 볼 수 있다.",
+      "revised": "Recommendation System에서는 콘텐츠마다 반응률이 다르고 추천 결과에 노출할 수 있는 횟수는 정해져 있다. 이는 어떤 순서로 콘텐츠를 노출해야 가장 많은 클릭을 얻을 수 있는지 찾는 문제로 생각해 볼 수 있다.",
+      "reason": "",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "또한, 시간 $t$ 에 선택한 arm 에 대한 보상만 알 수 있음 (i.e. 선택하지 않은 arm 의 보상은 알 수 없음)\n\n추천 시스템에서의 MAB",
+        "after": "또한, 사용자 반응을 고려하지 않는 앙상블 기법의 문제를 해결하기 위해 MAB 기술을 사용한다."
+      },
+      "updated": "2026-12-26T17:01:37.445237+00:00"
+    },
+    {
+      "id": "fresh13",
+      "batch": "B",
+      "article": "Columnar Storage",
+      "role": "압축 방식",
+      "title": "Columnar Storage",
+      "source": "https://zzong2006.github.io/data_engineering/columnar-storage",
+      "lines": [
+        21,
+        21
+      ],
+      "original": "3. 주로 같은 열 내에서는 데이터 타입이 동일하게 사용되므로, row based storage 일 때와 다른 압축 방식을 사용할 수 있어 공간 효율 또한 향상시킬 수 있다는 장점이 있다.",
+      "baseline": "3. 주로 같은 열 내에서는 데이터 타입이 동일하게 사용되므로, row based storage 일 때와 다른 압축 방식을 사용할 수 있어 공간 효율 또한 향상시킬 수 있다는 장점이 있다.",
+      "previous": null,
+      "proposal": "3. 같은 열의 데이터는 대개 타입이 같아 row based storage와 다른 방식으로 압축할 수 있다. 따라서 저장 공간도 더 효율적으로 사용할 수 있다.",
+      "revised": "3. 같은 열의 데이터는 대개 타입이 같아 저장 공간도 더 효율적으로 사용할 수 있다.",
+      "reason": "",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "장점\n\n1. 높은 압축률: 컬럼 단위로 데이터를 구성하면, 데이터가 균일하므로 압축률이 높아 파일의 크기도 작다.\n2. 낮은 Disk IO: 다른 열에 영향을 주지 않고 특정 열의 값을 추가 및 업데이트할 때 효율적으로 사용할 수 있다.",
+        "after": "columnar storage 에서는 Row group 이라는 개념을 통해 데이터를 분리해두는 기법을 사용한다."
+      },
+      "updated": "2026-12-26T17:40:21.233716+00:00"
+    },
+    {
+      "id": "fresh14",
+      "batch": "B",
+      "article": "Permutation Test",
+      "role": "방법 비교",
+      "title": "순열 검정",
+      "source": "https://zzong2006.github.io/statistic/permutation-test",
+      "lines": [
+        33,
+        33
+      ],
+      "original": "2. 수행 과정 상에서는 Bootstrap 은 중복을 허용하는 resampling 을 수행하는 반면 permutation test 는 중복없는 재배열을 수행한다는 차이점이 있다.",
+      "baseline": "2. 수행 과정 상에서는 Bootstrap 은 중복을 허용하는 resampling 을 수행하는 반면 permutation test 는 중복없는 재배열을 수행한다는 차이점이 있다.",
+      "previous": null,
+      "proposal": "2. Bootstrap은 중복을 허용해 표본을 다시 추출하고(resampling), permutation test는 중복 없이 표본을 재배열한다.",
+      "revised": "2. Bootstrap은 중복을 허용해 표본을 다시 추출하고(resampling), permutation test는 중복 없이 표본을 재배열한다.",
+      "reason": "재배열한다. ..? 추출이랑 재배열은 서로 상호 배타적이진 않잖아.. 그냥 뭐 나름 괜찮ㄴ긴해 문장은",
+      "revision": 6,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "부트스트랩도 permutation test 와 유사하게 추정량 (estimator) 에 대한 분포를 확인하게 해주는 비모수 통계 기법이다.\n\n다음은 순열 검정과 부트스트랩의 두 가지 차이점이다.\n\n1. bootstrap 은 estimator 의 confidence interval 을 확인하기 위한 목적으로 주로 사용되는 반면, Permutation test 는 null hypothesis 를 test 하기 위해 만들어졌다.",
+        "after": "순열 검정 ?\n\nAB Test 를 위한 방법 중 하나"
+      },
+      "updated": "2026-12-26T17:22:47.986670+00:00"
+    },
+    {
+      "id": "fresh15",
+      "batch": "B",
+      "article": "Quantization",
+      "role": "구현 설명",
+      "title": "Quantization",
+      "source": "https://zzong2006.github.io/generative_ai/inference/quantization",
+      "lines": [
+        140,
+        140
+      ],
+      "original": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "baseline": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "previous": null,
+      "proposal": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산을 생략한 것처럼 기울기를 그대로 전달한다(straight-through estimator).",
+      "revised": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산을 생략한 것처럼 기울기를 그대로 전달한다(straight-through estimator).",
+      "reason": "문장 자체가 잘 이해가 안됨 어려운느낌",
+      "revision": 2,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "• QAT (Quantization-Aware Training): 학습 (보통 fine-tuning) 중 forward 에서 값을 양자화했다가 되돌리는 연산 (fake quantization) 을 끼워 넣는다.\n• 모델은 반올림 오차가 있는 상태에서 loss 를 줄이도록 weight 를 맞춘다.\n• 정확도가 PTQ 보다 덜 떨어지지만 학습을 다시 해야 한다.",
+        "after": "보통 PTQ 를 먼저 해 보고, 정확도가 모자라면 QAT 로 간다."
+      },
+      "updated": "2026-12-26T17:02:38.089490+00:00"
+    },
+    {
+      "id": "fresh16",
+      "batch": "B",
+      "article": "Recall",
+      "role": "해석 시 주의점",
+      "title": "Recall",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/recall",
+      "lines": [
+        24,
+        24
+      ],
+      "original": "다만 threshold를 낮추면 recall은 올라가지만 FPR도 함께 올라갈 수 있다. 그래서 precision, specificity, ROC curve 같은 지표와 같이 읽어야 한다.",
+      "baseline": "다만 threshold를 낮추면 recall은 올라가지만 FPR도 함께 올라갈 수 있다. 그래서 precision, specificity, ROC curve 같은 지표와 같이 읽어야 한다.",
+      "previous": null,
+      "proposal": "threshold를 낮추면 recall이 높아지지만 FPR도 함께 높아질 수 있다. 따라서 recall은 precision, specificity, ROC curve 등과 함께 해석해야 한다.",
+      "revised": "threshold를 낮추면 recall이 높아지지만 FPR도 함께 높아질 수 있다. 따라서 recall은 precision, specificity, ROC curve 등과 함께 해석해야 한다.",
+      "reason": "",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "왜 중요한가\n\nRecall은 “놓치면 안 되는 positive를 얼마나 잘 잡는가”를 본다. 사기 탐지, 질병 진단, 검색/추천 candidate generation처럼 놓친 positive의 비용이 큰 문제에서 특히 중요하다.",
+        "after": "Precision과의 차이\n\n두 지표를 같은 confusion matrix에서 계산하고 ROC-AUC와 비교하는 흐름은 분류 모델의 학습과 평가에서 설명한다."
+      },
+      "updated": "2026-12-26T17:25:00.548686+00:00"
+    },
+    {
+      "id": "retry-p13",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "문단 선택",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        58,
+        58
+      ],
+      "original": "놀이터 후기가 3,000토큰이어도 검색어와 관련된 문단은 한두 개일 수 있다. 앞부분만 자르거나 관련 문단만 골라 넣으면 입력이 짧아진다. 앞부분만 자르면 뒤쪽에 있는 답을 놓치고, 문단을 고르면 고르는 모델이 하나 더 필요하다. (Snippet Selection)",
+      "proposal": "놀이터 후기가 3,000토큰이라도 검색어와 관련된 내용은 한두 문단에 불과할 수 있다. 이때 입력 길이를 줄이는 방법은 두 가지다.\n\n• 후기 앞부분만 입력하면 뒤에 있는 답을 놓칠 수 있다.\n• 검색어와 관련된 문단만 골라 입력하려면 별도의 문단 선택 모델이 필요하다. (Snippet Selection)",
+      "revised": "놀이터 후기에 관련된 문서 사이즈가 3,000토큰이라도 검색어와 관련된 내용은 한두 문단에 불과할 수 있다. 이때 입력 길이를 줄이는 방법은 두 가지다.\n\n1. 후기 앞부분만 입력하기: 뒤에 있는 관련 내용을 놓칠 수 있다.\n2. 검색어와 관련된 문단만 골라 입력하기: 별도의 문단 선택 모델이 필요하다. (Snippet Selection)",
+      "reason": "놀이터 후기 -> 이게 뭐지>? 문서?\n",
+      "revision": 17,
+      "decision": "accepted",
+      "confirmed": true,
+      "previous": {
+        "text": "놀이터 후기가 3,000토큰이라도 검색어와 관련된 문단은 한두 개일 수 있다. 후기 앞부분만 사용하거나 관련 문단만 선택하면 입력 길이를 줄일 수 있다. 다만 앞부분만 사용하면 뒤에 나오는 답을 놓칠 수 있고, 관련 문단을 선택하려면 별도의 모델이 필요하다. (Snippet Selection)",
+        "confirmed": false,
+        "reason": "",
+        "revision": 1
+      },
+      "baseline": "놀이터 후기가 3,000토큰이어도 검색어와 관련된 문단은 한두 개일 수 있다. 앞부분만 자르거나 관련 문단만 골라 넣으면 입력이 짧아진다. 앞부분만 자르면 뒤쪽에 있는 답을 놓치고, 문단을 고르면 고르는 모델이 하나 더 필요하다. (Snippet Selection)",
+      "context": {
+        "before": "• 앞 단계에서는 단어 일치나 벡터 유사도처럼 계산이 적은 점수로 후보를 거른다.\n• cross-encoder 는 끝까지 남은 수십에서 수백 개만 읽는다.\n• 너무 많이 거르면 좋은 문서가 앞에서 빠지고, 뒤 단계는 그 문서를 되살릴 수 없다.\n\n이렇게 여러 단계로 나눈 구조가 Cascade Ranking System 이다.\n\n문서 길이 줄이기\n\n필요한 부분만 읽기",
+        "after": "중간 층에서 토큰 합치기\n\n모델이 읽는 도중에 길이를 줄이는 방법도 있다. 앞쪽 층은 모든 토큰을 읽고, 중간에서 이웃한 토큰 몇 개를 하나로 합친 뒤, 나머지 층은 짧아진 입력만 읽는다. 층별 토큰 압축(Layer-wise Token Compression, LTC)이라고 한다 \\1]."
+      },
+      "reviewOf": "p13",
+      "role": "다시 쓰기 요청",
+      "batch": "retry",
+      "updated": "2026-12-26T17:27:33.258857+00:00"
+    },
+    {
+      "id": "retry-fresh05",
+      "batch": "retry",
+      "article": "Campus Bikes",
+      "role": "다시 쓰기 요청",
+      "title": "Campus Bikes",
+      "source": "https://zzong2006.github.io/algorithms/problems/campus-bikes",
+      "lines": [
+        82,
+        82
+      ],
+      "original": "LeetCode 의 제약에서는 좌표가 0 이상 1000 미만이라 거리가 최대 1998 이다. 거리가 이렇게 작은 정수면 정렬하지 않고 거리마다 바구니를 두어 쌍을 담을 수 있다 (bucket sort).",
+      "baseline": "LeetCode 의 제약에서는 좌표가 0 이상 1000 미만이라 거리가 최대 1998 이다. 거리가 이렇게 작은 정수면 정렬하지 않고 거리마다 바구니를 두어 쌍을 담을 수 있다 (bucket sort).",
+      "previous": {
+        "text": "LeetCode의 제약 조건에서 좌표는 0 이상 1000 미만이므로 최대 거리는 1998이다. 이처럼 거리가 작은 정수라면 쌍을 직접 정렬하는 대신 거리별 버킷에 나눠 담을 수 있다(bucket sort).",
+        "confirmed": false,
+        "reason": "",
+        "revision": 1
+      },
+      "proposal": "LeetCode의 제약 조건에 따르면 각 좌표는 0 이상 1000 미만이다. 따라서 작업자와 자전거 사이의 거리는 최대 1998이다. 이처럼 거리가 일정 범위 안의 작은 정수라면, 모든 쌍을 직접 정렬하지 않고 거리별 버킷에 나눠 담을 수 있다(bucket sort).",
+      "revised": "제약 조건에 따르면 각 좌표는 0 이상 1,000 미만이다. 따라서 작업자와 자전거 사이의 거리는 최대 1,998이다. 이처럼 거리가 일정 범위 안의 작은 정수라면, 모든 쌍을 직접 정렬하지 않고 거리별 버킷에 나눠 담을 수 있다(bucket sort).",
+      "reason": "",
+      "revision": 6,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "작업자에게 짝이 있는지는 answer[i] == -1 로, 자전거는 used 로 확인한다. 쌍이 n × m 개라 정렬에 O(nm log nm) 이 든다.\n\n정렬 없이 거리별로 담기",
+        "after": "• 작업자 번호, 자전거 번호 순서로 이중 루프를 돌며 담으면 바구니 안의 쌍은 이미 (작업자 번호, 자전거 번호) 순서다.\n• 그래서 거리 0 바구니부터 차례로 꺼내기만 하면 튜플로 정렬한 것과 같은 순서가 된다."
+      },
+      "reviewOf": "fresh05",
+      "updated": "2026-12-26T17:40:52.986017+00:00"
+    },
+    {
+      "id": "fresh17",
+      "batch": "C",
+      "article": "Inference Optimization",
+      "role": "latency와 throughput",
+      "title": "추론 최적화",
+      "source": "https://zzong2006.github.io/mlops/inference-optimization",
+      "lines": [
+        63,
+        64
+      ],
+      "original": "• 연산을 줄이면 요청 하나도 빨라지고, 같은 GPU 로 더 많은 요청을 처리한다.\n• 동적 배치는 요청을 모으려고 기다리는 시간만큼 latency 가 늘 수 있다. 대신 throughput 이 크게 오른다.",
+      "baseline": "• 연산을 줄이면 요청 하나도 빨라지고, 같은 GPU 로 더 많은 요청을 처리한다.\n• 동적 배치는 요청을 모으려고 기다리는 시간만큼 latency 가 늘 수 있다. 대신 throughput 이 크게 오른다.",
+      "previous": null,
+      "proposal": "• 연산량을 줄이면 요청 하나를 처리하는 시간이 단축되고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput은 크게 개선되지만, 요청을 모으는 동안 대기 시간이 발생해 latency가 늘어날 수 있다.",
+      "revised": "• 연산량을 줄이면 요청 하나를 처리하는 시간이 단축되고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput은 크게 개선되지만, 요청을 모으는 동안 대기 시간이 발생해 latency가 늘어날 수 있다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "latency 는 요청 하나가 응답을 받기까지 걸린 시간이고, throughput 은 초당 처리한 요청 수다.\n\n• 응답 예산은 latency 로 지킨다.\n• 서버를 몇 대 둘지는 throughput 이 정한다.\n\n대부분 기법은 둘을 함께 좋게 만들지만, 동적 배치는 둘을 맞바꾼다.",
+        "after": "응답 예산은 평균이 아니라 느린 쪽 끝으로 지킨다.\n\n• 평균이 10 ms 여도 100 번 중 한 번이 50 ms 면, 그 한 번의 사용자는 느린 화면을 본다.\n• 그래서 latency 는 보통 p99 로 측정한다. 요청 100 개 중 99 개가 이 시간 안에 끝난다는 뜻이다."
+      }
+    },
+    {
+      "id": "fresh18",
+      "batch": "C",
+      "article": "Transaction",
+      "role": "같은 행을 두 번 조회할 때",
+      "title": "Transaction",
+      "source": "https://zzong2006.github.io/database/transaction",
+      "lines": [
+        78,
+        78
+      ],
+      "original": "• 테이블의 한 row 를 조회하고, 이후에 다시 해당 row 를 조회했을 때, 이전의 조화 결과와 동일하다는 것을 보장하지 않음 (왜냐하면 다른 transaction 에서 해당 row 를 갱신하였기 때문에)",
+      "baseline": "• 테이블의 한 row 를 조회하고, 이후에 다시 해당 row 를 조회했을 때, 이전의 조화 결과와 동일하다는 것을 보장하지 않음 (왜냐하면 다른 transaction 에서 해당 row 를 갱신하였기 때문에)",
+      "previous": null,
+      "proposal": "• 같은 row를 두 번 조회해도 결과가 같다는 보장은 없음. 두 조회 사이에 다른 transaction이 해당 row를 갱신할 수 있기 때문",
+      "revised": "• 같은 row를 두 번 조회해도 결과가 같다는 보장은 없음. 두 조회 사이에 다른 transaction이 해당 row를 갱신할 수 있기 때문",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "대부분의 DBMS 에서 설정하는 기본 설정으로, 커밋된 데이터만 읽는 격리 수준을 의미한다. 또한, dirty read 가 발생하지 않도록 보장한다.\n\n문제점: Non-repeatable read 발생 가능",
+        "after": "Repeatable Read\n\n데이터 조회 시, 항상 동일한 데이터 응답을 보장하는 격리 수준으로, non-repeatable read 를 해결할 수 있다."
+      },
+      "updated": "2026-12-26T17:41:04.438709+00:00"
+    },
+    {
+      "id": "fresh19",
+      "batch": "C",
+      "article": "Pruning",
+      "role": "처리량 개선 폭",
+      "title": "Pruning",
+      "source": "https://zzong2006.github.io/machine_learning/deep_learning/pruning",
+      "lines": [
+        63,
+        64
+      ],
+      "original": "• 연속한 weight 4 개마다 정확히 2 개를 0 으로 만든다 (그림의 오른쪽 끝).\n• 규칙이 정해져 있어서 NVIDIA Ampere 세대 (A100) 이후 GPU 는 이 모양을 전용 장치로 계산한다. NVIDIA 는 행렬 곱 처리량이 최대 2 배라고 밝힌다.",
+      "baseline": "• 연속한 weight 4 개마다 정확히 2 개를 0 으로 만든다 (그림의 오른쪽 끝).\n• 규칙이 정해져 있어서 NVIDIA Ampere 세대 (A100) 이후 GPU 는 이 모양을 전용 장치로 계산한다. NVIDIA 는 행렬 곱 처리량이 최대 2 배라고 밝힌다.",
+      "previous": null,
+      "proposal": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• 이처럼 패턴이 일정해 NVIDIA Ampere 세대(A100)부터는 GPU의 전용 연산 장치를 사용할 수 있다. NVIDIA에 따르면 행렬 곱 처리량은 최대 2배로 개선된다.",
+      "revised": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• 이처럼 패턴이 일정해 NVIDIA Ampere 세대(A100)부터는 GPU의 전용 연산 장치를 사용할 수 있다. NVIDIA에 따르면 이런 방식을 통한 행렬 곱 처리량은 최대 2배로 개선된다.",
+      "reason": "GPU의 전용 연산 장치를 사용할 수 있다 -> 이게 뭔소리지 어색한다",
+      "revision": 5,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "구조적 pruning 은 별도 지원 없이 그대로 빨라진다.\n\n• 결과가 작지만 빈칸 없는 (dense) 행렬이라, 원래 쓰던 행렬 곱 kernel 이 더 작은 일을 할 뿐이다.\n\n그 중간에 2:4 희소성이 있다.",
+        "after": "• 비구조적보다 고를 자유가 적어 정확도는 조금 더 떨어지고, 구조적보다는 덜 떨어진다."
+      },
+      "updated": "2026-12-26T17:34:00.205597+00:00"
+    },
+    {
+      "id": "fresh20",
+      "batch": "C",
+      "article": "Standard Error (SE)",
+      "role": "두 개념의 차이",
+      "title": "표준 오차",
+      "source": "https://zzong2006.github.io/statistic/standard-error",
+      "lines": [
+        20,
+        20
+      ],
+      "original": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "baseline": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "previous": null,
+      "proposal": "standard deviation(표준 편차)은 개별 데이터의 변동성을, standard error(표준 오차)는 표본에서 계산한 통계량의 변동성을 나타낸다. 두 값을 혼동하지 말자.",
+      "revised": "standard deviation(표준 편차)은 개별 데이터의 변동성을, standard error(표준 오차)는 표본에서 계산한 통계량의 변동성을 나타낸다. 두 값을 혼동하지 말자.",
+      "reason": "개별 데이터의 변동성\n표본에서 계산한 통계량의 변동성\n\n둘다 뭔소린지 좀 헷가리느데 여전히 구분ㅇ히 잘안됨",
+      "revision": 5,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "expected value 와 차이가 나는 정도라고 표현하기도 한다.\n\nVs. Standard Deviation",
+        "after": "예를 들어, 내가 어떤 모집단의 모평균을 추정하기 위해 표본을 추출하여 표본의 평균값을 계산한다고 가정해보자. 이때, 표본 평균값은 모평균값과 동일하지 않으므로 편차 (변동성) 을 가지는데, 이 편차가 바로 표준 오차가 된다.\n\n즉, 표본 평균들의 표준 편차가 표준 오차를 뜻한다."
+      },
+      "updated": "2026-12-26T17:06:36.324082+00:00"
+    },
+    {
+      "id": "fresh21",
+      "batch": "C",
+      "article": "Proxy",
+      "role": "용어 정의",
+      "title": "Proxy",
+      "source": "https://zzong2006.github.io/network/proxy",
+      "lines": [
+        10,
+        10
+      ],
+      "original": "클라이언트가 자신 (Proxy) 을 통해서 다른 네트워크 서비스에 간접적으로 접속할 수 있게 해주는 컴퓨터 시스템이나 응용 프로그램을 의미한다. 즉, 클라이언트와 서버 사이에 존재하며 대리로 통신을 수행하는 것을 의미한다.",
+      "baseline": "클라이언트가 자신 (Proxy) 을 통해서 다른 네트워크 서비스에 간접적으로 접속할 수 있게 해주는 컴퓨터 시스템이나 응용 프로그램을 의미한다. 즉, 클라이언트와 서버 사이에 존재하며 대리로 통신을 수행하는 것을 의미한다.",
+      "previous": null,
+      "proposal": "Proxy는 클라이언트와 서버 사이에서 통신을 대신하는 컴퓨터 시스템이나 응용 프로그램이다. 클라이언트는 Proxy를 거쳐 다른 네트워크 서비스에 간접적으로 접속할 수 있다.",
+      "revised": "Proxy는 클라이언트와 서버 사이에서 통신을 대신하는 컴퓨터 시스템이나 응용 프로그램이다. 클라이언트는 Proxy를 거쳐 다른 네트워크 서비스에 간접적으로 접속할 수 있다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "Proxy ?",
+        "after": "Proxy 사용하는 이유\n\n1. 보안\n2. cache 사용으로 인한 네트워크 병목 현상 완화\n3. 지역 제한 우회"
+      },
+      "updated": "2026-12-26T17:07:28.778604+00:00"
+    },
+    {
+      "id": "fresh22",
+      "batch": "C",
+      "article": "Knowledge Distillation",
+      "role": "학습 데이터 선별",
+      "title": "Knowledge Distillation",
+      "source": "https://zzong2006.github.io/machine_learning/deep_learning/knowledge-distillation",
+      "lines": [
+        237,
+        237
+      ],
+      "original": "• 예를 들어 「아이폰 15 투명 케이스」 가 라벨이 없다는 이유로 negative 로 뽑힐 수 있다. Cross-encoder 가 이 상품에 높은 점수를 주면 negative 에서 뺀다.",
+      "baseline": "• 예를 들어 「아이폰 15 투명 케이스」 가 라벨이 없다는 이유로 negative 로 뽑힐 수 있다. Cross-encoder 가 이 상품에 높은 점수를 주면 negative 에서 뺀다.",
+      "previous": null,
+      "proposal": "• 예를 들어 「아이폰 15 투명 케이스」에 라벨이 없으면 이 상품이 negative로 선정될 수 있다. 이때 Cross-encoder가 높은 점수를 부여하면 해당 상품을 negative에서 제외한다.",
+      "revised": "• 예를 들어 「아이폰 15 투명 케이스」에 label 이 없으면 이 상품이 negative로 선정될 수 있다. 이때 Cross-encoder가 높은 점수를 부여하면 해당 상품을 negative에서 제외한다.",
+      "reason": "",
+      "revision": 4,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "Teacher 점수가 높은 hard negative 는 실제로는 정답일 수 있어서 뺀다.\n\n• Bi-encoder 학습에서는 질의와 비슷하지만 정답이 아닌 hard negative 를 일부러 넣는다.\n• 라벨이 질의마다 한두 개뿐이라, 이렇게 뽑은 후보에 라벨이 안 달린 실제 정답(false negative)이 섞인다.",
+        "after": "• RocketQA 가 이렇게 false negative 를 걸러 bi-encoder 성능을 올렸다.\n\n라벨이 없는 질의에는 teacher 가 정답을 골라 준다."
+      },
+      "updated": "2026-12-26T17:35:00.937676+00:00"
+    },
+    {
+      "id": "fresh23",
+      "batch": "C",
+      "article": "Hierarchical Navigable Small World (HNSW)",
+      "role": "검색 조건의 영향",
+      "title": "HNSW",
+      "source": "https://zzong2006.github.io/retrieval/indexing/hnsw",
+      "lines": [
+        220,
+        222
+      ],
+      "original": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "baseline": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "previous": null,
+      "proposal": "• 조건을 만족하는 상품이 1%에 불과하면 해당 상품에 대응하는 점들이 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 점을 찾기 어려워 탐색 시간이 길어지고, 후보 목록을 채우기도 어렵다.\n• 조건을 만족하는 상품이 적을 때는 해당 상품만 추려서 전부 계산하는 편이 더 빠르고 정확하다.",
+      "revised": "• 조건을 만족하는 상품이 1%에 불과하면 해당 상품에 대응하는 점들이 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 점을 찾기 어려워 탐색 시간이 길어지고, 후보 목록을 채우기도 어렵다.\n• 조건을 만족하는 상품이 적을 때는 해당 상품만 추려서 전부 계산하는 편이 더 빠르고 정확하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "\"재고가 있는 상품 중에서\", \"5 만 원 이하 중에서\" 처럼 조건이 붙는 검색이 많다.\n\n그래프를 따라가며 조건에 맞는 점만 결과에 담으면, 조건이 좁을수록 recall 이 떨어진다.\n\n• 조건에 안 맞는 점도 길로는 지나가야 그래프가 끊기지 않는다.",
+        "after": "조건이 얼마나 좁은지에 따라 방법을 고르는 이야기는 Filtered Vector Search 에 있다."
+      }
+    },
+    {
+      "id": "fresh24",
+      "batch": "C",
+      "article": "TensorRT",
+      "role": "커널 선택 기준",
+      "title": "TensorRT",
+      "source": "https://zzong2006.github.io/mlops/tensorrt",
+      "lines": [
+        24,
+        24
+      ],
+      "original": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 빠른 구현이 다르다. 빌드 시점에 후보들을 실제로 재보고 가장 빠른 것을 고른다.",
+      "baseline": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 빠른 구현이 다르다. 빌드 시점에 후보들을 실제로 재보고 가장 빠른 것을 고른다.",
+      "previous": null,
+      "proposal": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 가장 빠른 구현이 달라진다. 빌드할 때 각 후보의 실행 시간을 측정해 가장 빠른 커널을 선택한다.",
+      "revised": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 가장 빠른 구현이 달라진다. 빌드할 때 각 후보의 실행 시간을 측정해 가장 빠른 커널을 선택한다.",
+      "reason": "가장 빠른 구현이 달라진다 -> 이게 뭔소리지 실제 성능이 빠르다는거야? 아니면 구현 속도가 빠르다는거야?\n",
+      "revision": 8,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "정밀도 낮추기 — FP32 대신 FP16 이나 INT8 로 계산한다 (Quantization).\n\n• FP16 · INT8 을 허용해도 모든 층이 낮아지지는 않는다. 빌더가 층마다 더 빠른 쪽을 고르고, 정확도에 민감한 층은 FP32 · FP16 으로 고정하도록 지정할 수 있다.\n• INT8 은 값의 범위를 정수 눈금에 맞춰야 해서, 대표 데이터를 넣어 각 층의 값 분포를 재는 보정 (calibration) 과정이 필요하다. 이미 양자화 정보가 들어 있는 모델 (QAT 로 학습한 모델) 은 그 정보를 그대로 쓴다.",
+        "after": "메모리 재사용 — 그래프가 고정돼 있으므로 어떤 텐서가 언제까지 살아 있어야 하는지 미리 알 수 있다. 수명이 겹치지 않는 텐서끼리 같은 메모리를 나눠 쓴다."
+      },
+      "updated": "2026-12-26T17:35:45.589137+00:00"
+    },
+    {
+      "id": "retry-fresh02",
+      "batch": "retry",
+      "article": "Dynamic Batching",
+      "role": "다시 쓰기 요청",
+      "title": "Dynamic Batching",
+      "source": "https://zzong2006.github.io/mlops/dynamic-batching",
+      "lines": [
+        35,
+        35
+      ],
+      "original": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "baseline": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "previous": {
+        "text": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 최대 배치 크기만큼 요청이 쌓이거나, 첫번째 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다.",
+        "confirmed": false,
+        "reason": " 첫번째 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다. -> 약간 애매한데.. 다시 써줘도 좋을듯 전반적으로 괜찮긴해",
+        "revision": 10,
+        "proposal": "• 동적 배치(dynamic batching)에서는 서버가 요청을 대기열에 모은다. 최대 배치 크기만큼 요청이 쌓이거나 첫 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다."
+      },
+      "proposal": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 번째 요청이 대기열에 들어온 시점부터 대기 시간을 잰다. 요청이 최대 배치 크기만큼 쌓이면 바로 처리하고, 그 전에 최대 대기 시간이 지나면 대기 중인 요청만 묶어서 처리한다.",
+      "revised": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 번째 요청이 대기열에 들어온 시점부터 대기 시간을 잰다. 요청이 최대 배치 크기만큼 쌓이면 바로 처리하고, 그 전에 최대 대기 시간이 지나면 대기 중인 요청만 묶어서 처리한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "정적 배치는 정해진 개수가 찰 때까지 기다리고, 동적 배치는 개수나 시간 중 먼저 닿는 쪽에서 실행한다.\n\n• 정적 배치 (static batching): 배치 크기를 정해 두고 그만큼 모일 때까지 기다린다. 요청이 적은 시간대에는 개수가 찰 때까지 계속 기다리므로 실시간 서빙에는 맞지 않다. 미리 모아 둔 데이터를 한꺼번에 처리하는 오프라인 추론 (batch inference) 에서 쓴다.",
+        "after": "아래 그림은 최대 배치 크기 4, 최대 대기 시간 2 ms 인 동적 배치가 두 경우에 언제 실행되는지 보여 준다. 주황 점은 요청이 도착한 시각이고, 회색 띠는 첫 요청부터 2 ms 동안의 대기 구간이다."
+      },
+      "reviewOf": "fresh02",
+      "round": 4,
+      "extraContext": "최대 배치 크기가 4이고 최대 대기 시간이 2 ms라고 하자. 첫 요청이 들어오고 2 ms가 지났는데 요청이 3개뿐이라면 그 3개를 처리한다. 2 ms가 되기 전에 4개가 모이면 그 즉시 처리한다."
+    },
+    {
+      "id": "retry-fresh07",
+      "batch": "retry",
+      "article": "Confidence Interval (CI)",
+      "role": "다시 쓰기 요청",
+      "title": "신뢰 구간",
+      "source": "https://zzong2006.github.io/statistic/confidence-interval",
+      "lines": [
+        43,
+        43
+      ],
+      "original": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "baseline": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "previous": {
+        "text": "서로 다른 관측값으로 같은 방식의 구간 추정(interval estimation)을 반복할 때, 추정한 구간의 95%가 실제 모수(parameter)를 포함하면 이를 95% 신뢰 구간이라고 한다.",
+        "confirmed": false,
+        "reason": "95% 신뢰 구간이란,  이렇게 필요한 두괄식을 앞에 붙이는건 좋아",
+        "revision": 3,
+        "proposal": "서로 다른 관측값으로 같은 방식의 구간 추정(interval estimation)을 반복할 때, 추정한 구간의 95%가 실제 모수(parameter)를 포함하면 이를 95% 신뢰 구간이라고 한다."
+      },
+      "proposal": "95% 신뢰 구간이란, 표본을 새로 뽑아 같은 방법으로 구간 추정(interval estimation)을 반복하면 장기적으로 전체 구간의 95%가 실제 모수(parameter)를 포함한다는 뜻이다.",
+      "revised": "95% 신뢰 구간이란, 표본을 새로 뽑아 같은 방법으로 구간 추정(interval estimation)을 반복하면 장기적으로 전체 구간의 95%가 실제 모수(parameter)를 포함한다는 뜻이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "3. Example\n\n3.1. 95% 신뢰 구간",
+        "after": "동전을 100 번 던져서 앞면이 44 번 나왔을 때, 앞면이 나올 확률 $p$ 이 50% 라는 것이 적합한지 95% 신뢰 구간을 통해 판단하라.\n$p$ 의 신뢰 구간은 (0.343, 0.537) 이며, 다음을 통해 계산할 수 있다."
+      },
+      "reviewOf": "fresh07",
+      "round": 4,
+      "extraContext": "같은 방식으로 신뢰 구간을 1,000번 구하면 그중 약 950개가 실제 모수를 포함할 것으로 기대한다. 어느 한 번의 실험에서 정확히 950개가 나온다는 보장은 없다."
+    },
+    {
+      "id": "retry-fresh11",
+      "batch": "retry",
+      "article": "KV Cache",
+      "role": "다시 쓰기 요청",
+      "title": "KV Cache",
+      "source": "https://zzong2006.github.io/generative_ai/inference/kv-cache",
+      "lines": [
+        53,
+        53
+      ],
+      "original": "• Prefill 은 프롬프트 전체를 한 번에 넣어 캐시를 채운다. 「오늘 날씨가 정말」 세 토큰의 K·V 를 모든 층에서 한꺼번에 계산해 캐시에 쓰고, 첫 출력 「좋다」 를 낸다.",
+      "baseline": "• Prefill 은 프롬프트 전체를 한 번에 넣어 캐시를 채운다. 「오늘 날씨가 정말」 세 토큰의 K·V 를 모든 층에서 한꺼번에 계산해 캐시에 쓰고, 첫 출력 「좋다」 를 낸다.",
+      "previous": {
+        "text": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 모든 층에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장하고 첫 토큰 「좋다」를 출력한다.",
+        "confirmed": false,
+        "reason": "모든 층에서 -> 이 층 자체에 대한 \"층\" 단어가 좀 어색해..",
+        "revision": 3,
+        "proposal": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 모든 층에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장하고 첫 토큰 「좋다」를 출력한다."
+      },
+      "proposal": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 각 layer에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장한 뒤 첫 토큰 「좋다」를 출력한다.",
+      "revised": "• Prefill 단계에서는 프롬프트 전체를 한 번에 입력해 캐시를 채운다. 각 layer에서 「오늘 날씨가 정말」 세 토큰의 K·V를 한꺼번에 계산해 캐시에 저장한 뒤 첫 토큰 「좋다」를 출력한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "그림 읽는 법: 왼쪽에서 오른쪽으로 시간이 흐른다. 주황 칸은 그 단계에 캐시에 새로 쓴 key·value, 파랑 칸은 캐시에서 읽은 key·value 다. 아래 띠가 두 단계의 차이다.",
+        "after": "• 토큰이 수천 개면 가중치를 한 번 읽어 와 많은 토큰에 곱하는 큰 행렬곱이 된다. 그래서 GPU 의 연산 속도가 병목이다.\n• Decode 는 직전 출력 한 토큰을 넣어 캐시에 한 칸 붙이고, 캐시 전체를 읽는다. 답변이 끝날 때까지 반복한다.\n• 토큰 하나 때문에 가중치 전체와 캐시 전체를 메모리에서 읽지만 계산할 양은 적다. 그래서 메모리 대역폭이 병목이다 (Sarathi-Serve 1장·3.1절, DistServe 2.1절)."
+      },
+      "reviewOf": "fresh11",
+      "round": 4,
+      "extraContext": ""
+    },
+    {
+      "id": "retry-fresh15",
+      "batch": "retry",
+      "article": "Quantization",
+      "role": "다시 쓰기 요청",
+      "title": "Quantization",
+      "source": "https://zzong2006.github.io/generative_ai/inference/quantization",
+      "lines": [
+        140,
+        140
+      ],
+      "original": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "baseline": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "previous": {
+        "text": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산을 생략한 것처럼 기울기를 그대로 전달한다(straight-through estimator).",
+        "confirmed": false,
+        "reason": "문장 자체가 잘 이해가 안됨 어려운느낌",
+        "revision": 2,
+        "proposal": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산을 생략한 것처럼 기울기를 그대로 전달한다(straight-through estimator)."
+      },
+      "proposal": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 단계를 건너뛰고, 다음 단계에서 받은 기울기를 이전 단계로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다.",
+      "revised": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 단계를 건너뛰고, 다음 단계에서 받은 기울기를 이전 단계로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• QAT (Quantization-Aware Training): 학습 (보통 fine-tuning) 중 forward 에서 값을 양자화했다가 되돌리는 연산 (fake quantization) 을 끼워 넣는다.\n• 모델은 반올림 오차가 있는 상태에서 loss 를 줄이도록 weight 를 맞춘다.\n• 정확도가 PTQ 보다 덜 떨어지지만 학습을 다시 해야 한다.",
+        "after": "보통 PTQ 를 먼저 해 보고, 정확도가 모자라면 QAT 로 간다."
+      },
+      "reviewOf": "fresh15",
+      "round": 4,
+      "extraContext": "반올림 연산의 출력 쪽에서 기울기 3을 받았다고 하자. 반올림 함수의 기울기 0을 곱하면 입력 쪽으로 전달되는 값도 0이다. 여기서 설명한 straight-through estimator는 입력 쪽으로 3을 그대로 넘긴다."
+    },
+    {
+      "id": "retry-fresh20",
+      "batch": "retry",
+      "article": "Standard Error (SE)",
+      "role": "다시 쓰기 요청",
+      "title": "표준 오차",
+      "source": "https://zzong2006.github.io/statistic/standard-error",
+      "lines": [
+        20,
+        20
+      ],
+      "original": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "baseline": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "previous": {
+        "text": "standard deviation(표준 편차)은 개별 데이터의 변동성을, standard error(표준 오차)는 표본에서 계산한 통계량의 변동성을 나타낸다. 두 값을 혼동하지 말자.",
+        "confirmed": false,
+        "reason": "개별 데이터의 변동성\n표본에서 계산한 통계량의 변동성\n\n둘다 뭔소린지 좀 헷가리느데 여전히 구분ㅇ히 잘안됨",
+        "revision": 5,
+        "proposal": "standard deviation(표준 편차)은 개별 데이터의 변동성을, standard error(표준 오차)는 표본에서 계산한 통계량의 변동성을 나타낸다. 두 값을 혼동하지 말자."
+      },
+      "proposal": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)를 이해하려면 표본을 여러 번 뽑아 매번 같은 통계량을 구한다고 생각해 보자. 이때 표준 오차는 표본마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다.",
+      "revised": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)의 경우, 표본 자체보다는 샘플과 연관되어 있다. 표본을 여러 번 뽑아 매번 같은 통계량을 구한다고 생각해 보자. 이때 표준 오차는 샘플마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다.",
+      "reason": "이거 이해한게 맞는지 한번봐봐 이슈 없으면 이런 스타일로",
+      "revision": 20,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "expected value 와 차이가 나는 정도라고 표현하기도 한다.\n\nVs. Standard Deviation",
+        "after": "예를 들어, 내가 어떤 모집단의 모평균을 추정하기 위해 표본을 추출하여 표본의 평균값을 계산한다고 가정해보자. 이때, 표본 평균값은 모평균값과 동일하지 않으므로 편차 (변동성) 을 가지는데, 이 편차가 바로 표준 오차가 된다.\n\n즉, 표본 평균들의 표준 편차가 표준 오차를 뜻한다."
+      },
+      "reviewOf": "fresh20",
+      "round": 4,
+      "extraContext": "학생 30명을 뽑아 키를 쟀다고 하자. 30명의 키가 서로 얼마나 다른지는 표준 편차로 본다. 이번에는 같은 모집단에서 30명씩 여러 번 뽑아 매번 평균 키를 구한다. 표본평균의 표준 오차는 이 평균 키들이 얼마나 흩어지는지를 나타낸다.",
+      "updated": "2026-12-26T17:31:32.250249+00:00"
+    },
+    {
+      "id": "fresh25",
+      "batch": "D",
+      "article": "Early Stopping",
+      "role": "용어 정의",
+      "title": "Early Stopping",
+      "source": "https://zzong2006.github.io/machine_learning/optimization/early-stopping",
+      "lines": [
+        9,
+        9
+      ],
+      "original": "Early Stopping 은 overfitting 현상을 완화하는 방법으로, 학습을 하다가 일정 기준에 의해 학습을 중간에 멈추는 방법을 의미한다.",
+      "baseline": "Early Stopping 은 overfitting 현상을 완화하는 방법으로, 학습을 하다가 일정 기준에 의해 학습을 중간에 멈추는 방법을 의미한다.",
+      "previous": null,
+      "proposal": "Early Stopping이란 overfitting을 줄이기 위해 미리 정한 기준에 따라 학습을 중간에 종료하는 방법이다.",
+      "revised": "Early Stopping이란 overfitting을 줄이기 위해 미리 정한 기준에 따라 학습을 중간에 종료하는 방법이다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "1. Early Stopping 전략이란 무엇인가?",
+        "after": "모델 학습 시, weight 가 처음에는 0 과 비슷한 값으로 설정되고, 이후 학습을 거칠 수록 weight 가 커질 것이다."
+      },
+      "updated": "2026-12-26T17:26:07.874646+00:00"
+    },
+    {
+      "id": "fresh26",
+      "batch": "D",
+      "article": "CPU Scheduling",
+      "role": "실행 대상 선택",
+      "title": "CPU Scheduling",
+      "source": "https://zzong2006.github.io/os/cpu-scheduling",
+      "lines": [
+        10,
+        10
+      ],
+      "original": "CPU Scheduling 은 OS 가 어떤 Process 또는 thread 에 CPU 실행 시간을 줄지 결정하는 정책이다. 여러 작업이 동시에 실행되는 것처럼 보이게 하려면, OS 는 짧은 시간 단위로 실행 대상을 바꾸고 Context Switching 을 수행한다.",
+      "baseline": "CPU Scheduling 은 OS 가 어떤 Process 또는 thread 에 CPU 실행 시간을 줄지 결정하는 정책이다. 여러 작업이 동시에 실행되는 것처럼 보이게 하려면, OS 는 짧은 시간 단위로 실행 대상을 바꾸고 Context Switching 을 수행한다.",
+      "previous": null,
+      "proposal": "CPU Scheduling은 OS가 어떤 Process나 thread에 CPU 실행 시간을 할당할지 결정하는 정책이다. OS는 짧은 시간 간격으로 실행 대상을 바꾸며 Context Switching을 수행한다. 이 때문에 여러 작업이 동시에 실행되는 것처럼 보인다.",
+      "revised": "CPU Scheduling은 OS가 어떤 Process나 thread에 CPU 실행 시간을 할당할지 결정하는 정책이다. OS는 짧은 시간 간격으로 실행 대상을 바꾸며 Context Switching을 수행한다. 이 때문에 여러 작업이 동시에 실행되는 것처럼 보인다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "CPU Scheduling ?",
+        "after": "무엇을 최적화하나\n\nScheduling 정책은 보통 다음 목표 사이에서 trade-off 를 가진다."
+      },
+      "updated": "2026-12-26T17:20:23.905626+00:00"
+    },
+    {
+      "id": "fresh27",
+      "batch": "D",
+      "article": "ROC 곡선과 AUC",
+      "role": "그림 해석",
+      "title": "ROC 곡선과 AUC",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/area-under-curve",
+      "lines": [
+        82,
+        82
+      ],
+      "original": "아래 그림은 실제 스팸과 실제 정상 메일의 점수 분포가 멀어지고 겹칠 때 ROC 곡선이 어떻게 변하는지 보여 준다. 두 분포가 멀어질수록 곡선이 왼쪽 위로 붙고, 완전히 겹치면 대각선이 된다.",
+      "baseline": "아래 그림은 실제 스팸과 실제 정상 메일의 점수 분포가 멀어지고 겹칠 때 ROC 곡선이 어떻게 변하는지 보여 준다. 두 분포가 멀어질수록 곡선이 왼쪽 위로 붙고, 완전히 겹치면 대각선이 된다.",
+      "previous": null,
+      "proposal": "아래 그림은 스팸 메일과 정상 메일의 점수 분포에 따라 ROC 곡선이 어떻게 달라지는지 보여 준다. 두 분포가 멀어질수록 ROC 곡선은 왼쪽 위 모서리에 가까워지고, 두 분포가 완전히 겹치면 대각선이 된다.",
+      "revised": "아래 그림은 스팸 메일과 정상 메일의 점수 분포에 따라 ROC 곡선이 어떻게 달라지는지 보여 준다. 두 분포가 멀어질수록 ROC 곡선은 왼쪽 위 모서리에 가까워지고, 두 분포가 완전히 겹치면 대각선이 된다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "AUC 값은 양 끝의 두 경우와 견주어 읽는다.\n\n• AUC 1: 모든 스팸이 모든 정상 메일보다 높은 점수를 받았다. 곡선이 위로 끝까지 올라간 뒤 오른쪽으로 간다.\n• AUC 0.5: 점수가 스팸과 정상 메일을 전혀 구분하지 못한다. 곡선이 대각선을 따라간다. 동전을 던져 점수를 매긴 것과 같다.",
+        "after": "AUC 가 0.5 보다 낮으면 모델이 거꾸로 매기고 있다는 뜻이다. 점수 방향이 반대인지, 어느 클래스를 positive 로 지정했는지부터 확인한다. 점수를 뒤집으면 AUC 는 1 − AUC 가 된다."
+      },
+      "updated": "2026-12-26T17:20:45.621015+00:00"
+    },
+    {
+      "id": "fresh28",
+      "batch": "D",
+      "article": "Parallelism",
+      "role": "GPU 간 파라미터 공유",
+      "title": "ZeRO Data Parallelism",
+      "source": "https://zzong2006.github.io/generative_ai/training/parallelism",
+      "lines": [
+        35,
+        35
+      ],
+      "original": "그리고 실행 시 특정 레이어의 전체 파라미터가 필요할 때는 모든 GPU 가 서로 부족한 부분을 동기화하여 공유합니다. 이 방식이 바로 병렬 처리의 핵심입니다.",
+      "baseline": "그리고 실행 시 특정 레이어의 전체 파라미터가 필요할 때는 모든 GPU 가 서로 부족한 부분을 동기화하여 공유합니다. 이 방식이 바로 병렬 처리의 핵심입니다.",
+      "previous": null,
+      "proposal": "실행 중 특정 layer의 파라미터가 모두 필요하면 각 GPU는 다른 GPU와 동기화해 부족한 파라미터를 받아 옵니다. 이 과정이 병렬 처리의 핵심입니다.",
+      "revised": "실행 중 특정 layer의 파라미터가 모두 필요하면 각 GPU는 다른 GPU와 동기화해 부족한 파라미터를 공유합니다. 이 과정이 병렬 처리의 핵심입니다.",
+      "reason": "",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "병렬 처리는 처음에는 복잡하게 느껴질 수 있지만, 실제로는 간단한 개념입니다. 기본적으로 DDP(Distributed Data Parallel) 와 비슷하지만, 전체 모델의 파라미터나 그래디언트, 옵티마이저 상태를 모든 GPU 에 복제하는 대신, 각 GPU 가 그 중 일부만 저장합니다.",
+        "after": "이 기능은 DeepSpeed 에서 구현되었습니다."
+      },
+      "updated": "2026-12-26T17:21:27.622880+00:00"
+    },
+    {
+      "id": "fresh29",
+      "batch": "D",
+      "article": "F1 Score",
+      "role": "가중치의 기준",
+      "title": "F1 Score",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/f1-score",
+      "lines": [
+        64,
+        64
+      ],
+      "original": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "baseline": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "previous": null,
+      "proposal": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 가중치는 각 클래스의 실제 샘플 수로 정한다. 사업적 중요도는 이 가중치에 반영되지 않으므로 클래스마다 오류 비용이 다르면 비용 기준으로도 따로 평가한다.",
+      "revised": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 가중치는 각 클래스의 실제 샘플 수로 정한다. 사업적 중요도는 이 가중치에 반영되지 않으므로 클래스마다 오류 비용이 다르면 비용 기준으로도 따로 평가한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "어느 방식이 가장 좋은가?\n\n만약 분류하려는 class 가 모두 중요하고, 데이터셋의 클래스가 불균형하다면 macro average 가 무난한 선택이 될 것이다.",
+        "after": "마지막으로 데이터셋의 클래스가 밸런스가 맞고 전반적인 performance 를 쉽게 이해할 수 있는 metric 을 고려한다면 micro average 방식이 좋다."
+      }
+    },
+    {
+      "id": "fresh30",
+      "batch": "D",
+      "article": "Deadlock",
+      "role": "점유 및 대기 조건",
+      "title": "Deadlock",
+      "source": "https://zzong2006.github.io/os/deadlock",
+      "lines": [
+        18,
+        19
+      ],
+      "original": "2. 점유 및 대기 (Hold And Wait)\n• 최소한 하나의 자원을 점유하고 있으면서 다른 프로세스에 할당되어 사용하고 있는 자원을 추가로 점유하기 위해 대기하는 프로세스가 있어야 한다.",
+      "baseline": "2. 점유 및 대기 (Hold And Wait)\n• 최소한 하나의 자원을 점유하고 있으면서 다른 프로세스에 할당되어 사용하고 있는 자원을 추가로 점유하기 위해 대기하는 프로세스가 있어야 한다.",
+      "previous": null,
+      "proposal": "2. 점유 및 대기(Hold And Wait)\n• 하나 이상의 자원을 점유한 채 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리는 프로세스가 있어야 한다.",
+      "revised": "2. 점유 및 대기(Hold And Wait)\n• 하나 이상의 자원을 점유한 채 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리는 프로세스가 있어야 한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "1. 상호배제 (Mutual Exclusion)\n• 자원은 한 번에 한 프로세스만이 사용할 수 있어야 한다.",
+        "after": "3. 비선점 (No preemption)\n• 해당 작업이 완료되기 전까지는 자원이 반환되지 않는 것.\n• 다른 프로세스에 할당된 자원은 사용이 끝날 때까지 강제로 빼앗을 수 없어야 한다."
+      }
+    },
+    {
+      "id": "fresh31",
+      "batch": "D",
+      "article": "Bias-variance tradeoff",
+      "role": "예측값의 분산",
+      "title": "Bias-variance tradeoff",
+      "source": "https://zzong2006.github.io/machine_learning/generalization/bias-variance-tradeoff",
+      "lines": [
+        41,
+        41
+      ],
+      "original": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "baseline": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "previous": null,
+      "proposal": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "revised": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 노이즈까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "reason": "학습 데이터를 바꿔 가며 얻은 예측값들이 -> 모델이 그 데이터를 이용해  학습하고, 거기서 예측값을 꺼냈따는거지?",
+      "revision": 10,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "세 항은 각각 다음을 뜻한다.\n\n• bias²: 학습 데이터를 바꿔 가며 학습한 예측들의 평균이 참값에서 벗어난 정도의 제곱이다. 데이터를 아무리 바꿔도 평균적으로 남는 치우침이라서, 모델의 형태가 실제 관계를 담지 못할 때 커진다. 휘어진 관계를 직선으로 맞추면 어떤 데이터로 학습해도 휘어진 부분을 놓친다.",
+        "after": "• irreducible error: 관측값 $y$ 자체에 섞인 잡음의 분산이다. 참 함수 $f$ 를 정확히 알아서 $f(x)$ 로 예측해도 $y$ 와 $f(x)$ 는 $\\varepsilon$ 만큼 다르다. 그래서 같은 입력 $x$ 를 쓰는 한 어떤 모델로도 줄일 수 없다. 이 잡음의 일부가 관측하지 않은 변수에서 온 것이라면 그 변수를 입력에 추가해 줄일 수 있지만, 그때는 입력이 바뀌어 $f$ 와 $\\sigma_\\varepsilon^2$ 가 모두 다른 문제가 된다.\n\n모델을 고쳐서 줄일 수 있는 것은 bias² 와 variance 둘뿐이다."
+      },
+      "updated": "2026-12-26T17:48:29.345811+00:00"
+    },
+    {
+      "id": "fresh32",
+      "batch": "D",
+      "article": "Apache Spark",
+      "role": "장애 증상과 원인 추정",
+      "title": "Apache Spark",
+      "source": "https://zzong2006.github.io/data_engineering/apache-spark",
+      "lines": [
+        46,
+        46
+      ],
+      "original": "한 executor 가 마스터 노드랑 연결이 끊어졌다고 스스로 죽어버리는 이슈가 있다. 대략 살펴보니 데이터의 skewness 가 심해서 특정 노드의 join 에서 과도한 연산이 발생해 지연이 발생하고 있는것 같다.",
+      "baseline": "한 executor 가 마스터 노드랑 연결이 끊어졌다고 스스로 죽어버리는 이슈가 있다. 대략 살펴보니 데이터의 skewness 가 심해서 특정 노드의 join 에서 과도한 연산이 발생해 지연이 발생하고 있는것 같다.",
+      "previous": null,
+      "proposal": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐(skewness) 특정 노드에 join 연산이 집중되면서 처리가 지연되는 것 같다.",
+      "revised": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐(skewness) 특정 노드에 join 연산이 집중되면서 처리가 지연되는 것 같다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "1. executor 메모리 증가 시도 (--executor-memory 옵션 조정): 실패\n2. Spark partition 개수 증가 시도. 200(default) 개 에서 600 개로 늘림: 실패\n3. 단순히 repartitioning 개수만 늘릴게 아니라 column 도 같이 신경써줘야 할거 같아서, repartition 과 partitionBy 함수를 함께 사용했음\n4. 범인을 찾는것 같다. postgreSQL dataframe 에서 파티셔닝을 안해줘서 에러가 발생한 것 같음.",
+        "after": "skewness join 을 해결하기 위해 (우선 executor 의 코어수와 메모리 용량을 늘려서 돌려보긴 했지만..) 코드 상으로 해결할 수 있는 방법을 찾아보니 salting join 방식을 참고할 수 있을 것 같다: Salting 기법 예제 코드:: MESH KOREA | VROONG 테크 블로그"
+      }
+    },
+    {
+      "id": "retry-fresh06",
+      "batch": "retry",
+      "article": "Low-Rank Adaptation (LoRA)",
+      "role": "가중치 변화량",
+      "title": "LoRA",
+      "source": "https://zzong2006.github.io/generative_ai/training/lora",
+      "lines": [
+        107,
+        107
+      ],
+      "original": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "baseline": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "previous": {
+        "text": "원 논문에서는 새 작업에 맞출 때의 변화량이 고차원 행렬이더라도 실제로는 몇 개의 방향만 사용한다고 가정했다. 이를 두고 변화량의 \"intrinsic rank\"가 낮다고 표현했다.",
+        "confirmed": false,
+        "reason": "새 작업에 맞출 때의 변화량이  -> 뭔소리임",
+        "revision": 4,
+        "proposal": "원 논문에서는 새 작업에 맞출 때의 변화량이 고차원 행렬이더라도 실제로는 몇 개의 방향만 사용한다고 가정했다. 이를 두고 변화량의 \"intrinsic rank\"가 낮다고 표현했다."
+      },
+      "proposal": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 변하는 방향은 몇 개에 불과하다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 이 행렬의 “intrinsic rank”는 낮다는 뜻이다.",
+      "revised": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 변하는 방향은 몇 개에 불과하다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 이 행렬의 “intrinsic rank”는 낮다는 뜻이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "낮은 rank 로 충분한 이유",
+        "after": "• 사전학습 모델은 이미 일반적인 표현을 배웠다. 새 작업은 그 위에서 몇 방향만 조정하면 된다는 직관이다.\n• 실험에서도 GPT-3 175B 는 많은 작업에서 $r = 1$ 로도 높은 rank 와 비슷한 성능을 냈다."
+      },
+      "reviewOf": "fresh06",
+      "round": 5,
+      "rationale": "“새 작업에 맞출 때의 변화량”에서 무엇이 달라지는지 알기 어려워, 원문에서 정의한 가중치를 명시했다.",
+      "extraContext": "원문에서 사전학습 가중치를 W₀, 미세조정 후의 가중치를 W로 표기했다. 이 문단에서 말하는 변화량은 두 가중치의 차이 ΔW = W − W₀다."
+    },
+    {
+      "id": "retry-fresh09",
+      "batch": "retry",
+      "article": "Bloom Filter",
+      "role": "비트 값에 따른 판정",
+      "title": "Bloom Filter",
+      "source": "https://zzong2006.github.io/database/data_structure/bloom-filter",
+      "lines": [
+        25,
+        25
+      ],
+      "original": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "baseline": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "previous": {
+        "text": "원소를 추가할 때와 같은 k개의 해시 함수로 k개의 비트 위치를 찾고 값이 모두 1인지 확인한다. 하나라도 0이면 해당 원소는 집합에 없다. 모두 1이면 집합에 있을 수 있다.",
+        "confirmed": false,
+        "reason": "뭔소리야..",
+        "revision": 6,
+        "proposal": "원소를 추가할 때와 같은 k개의 해시 함수로 k개의 비트 위치를 찾고 값이 모두 1인지 확인한다. 하나라도 0이면 해당 원소는 집합에 없다. 모두 1이면 집합에 있을 수 있다."
+      },
+      "proposal": "어떤 원소가 집합에 있는지 확인하려면 원소를 추가할 때 사용한 k개의 해시 함수에 그 원소를 입력한다. 각 함수가 가리키는 위치의 비트가 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다.",
+      "revised": "어떤 원소가 집합에 있는지 확인하려면, 원소를 추가할 때 사용한 k개의 해시 함수에 그 원소를 입력하여 k 개의 비트를 확인한다. 이때, 해당 비트는 위치의 비트가 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다.",
+      "reason": "그 원소를 입력하여 k 개의 비트를 확인한다. 이때, 해당 비트는 위치의 비트가 모두 1인지 확인한다. -> 이게 좀 애매하다 다시써줘봐",
+      "revision": 39,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "원소 추가\n\n각 k 개의 해시 함수를 통과시켜 k 개의 bit position 을 얻은 뒤에 1 로 설정한다.\n\n원소 질의",
+        "after": "예시\n\n집합 {x, y, z} 를 표현한 예시다. 색이 있는 화살표는 각 집합의 원소들이 bit array 내에 매핑된 포지션을 나타낸다. 또한 m=18 이고 k=3 이다."
+      },
+      "reviewOf": "fresh09",
+      "round": 5,
+      "rationale": "해시 함수에 무엇을 입력하고 어디를 확인하는지 나눠 썼다. 확인한 비트 값에 따라 어디까지 결론을 내릴 수 있는지 구분했다.",
+      "extraContext": "원소를 추가하면 해시 함수가 가리키는 비트를 모두 1로 바꾼다. 예를 들어 x를 추가할 때 2번과 5번 비트가 1이 된다고 하자. 5번 비트가 0이면 x를 추가한 적이 없다는 뜻이다. 반면 다른 원소들을 추가하는 과정에서도 2번과 5번 비트가 모두 1이 될 수 있다. 그래서 두 비트가 모두 1이어도 x가 있다고 단정할 수 없다.",
+      "updated": "2026-12-26T17:46:32.467680+00:00"
+    },
+    {
+      "id": "polish-retry-fresh20",
+      "batch": "polish",
+      "article": "Standard Error (SE)",
+      "role": "관측값과 통계량",
+      "title": "표준 오차",
+      "source": "https://zzong2006.github.io/statistic/standard-error",
+      "lines": [
+        20,
+        20
+      ],
+      "original": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "baseline": "개별 데이터 포인트의 변동성을 측정하는 standard deviation(표준 편차) 와 표본 측정 지표의 변동성을 측정하는 standard error(표준 오차) 를 혼동하지 말자.",
+      "previous": {
+        "text": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)의 경우, 표본 자체보다는 샘플과 연관되어 있다. 표본을 여러 번 뽑아 매번 같은 통계량을 구한다고 생각해 보자. 이때 표준 오차는 샘플마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다.",
+        "confirmed": true,
+        "reason": "이거 이해한게 맞는지 한번봐봐 이슈 없으면 이런 스타일로",
+        "revision": 20,
+        "proposal": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)를 이해하려면 표본을 여러 번 뽑아 매번 같은 통계량을 구한다고 생각해 보자. 이때 표준 오차는 표본마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다."
+      },
+      "proposal": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)의 경우, 표본을 여러 번 뽑아 매번 같은 통계량을 구한다고 생각해 보자. 이때 표준 오차는 표본마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다.",
+      "revised": "표준 편차(standard deviation)는 한 표본 안에서 관측값들이 얼마나 흩어져 있는지를 나타낸다. 표준 오차(standard error)의 경우, 표본을 여러 번 뽑아 매번 같은 방식으로 통계량을 구한다고 생각해 보자. 이때 표준 오차는 표본마다 구한 통계량이 얼마나 흩어져 있는지를 나타낸다.",
+      "reason": "",
+      "revision": 2,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "expected value 와 차이가 나는 정도라고 표현하기도 한다.\n\nVs. Standard Deviation",
+        "after": "예를 들어, 내가 어떤 모집단의 모평균을 추정하기 위해 표본을 추출하여 표본의 평균값을 계산한다고 가정해보자. 이때, 표본 평균값은 모평균값과 동일하지 않으므로 편차 (변동성) 을 가지는데, 이 편차가 바로 표준 오차가 된다.\n\n즉, 표본 평균들의 표준 편차가 표준 오차를 뜻한다."
+      },
+      "reviewOf": "retry-fresh20",
+      "round": 5,
+      "extraContext": "학생 30명을 뽑아 키를 쟀다고 하자. 30명의 키가 서로 얼마나 다른지는 표준 편차로 본다. 이번에는 같은 모집단에서 30명씩 여러 번 뽑아 매번 평균 키를 구한다. 표본평균의 표준 오차는 이 평균 키들이 얼마나 흩어지는지를 나타낸다.",
+      "rationale": "표본을 바꿔 가며 구한 통계량을 비교한다는 이해는 맞다. 여기서 표본과 샘플(sample)은 같은 뜻이므로 둘을 구분한 문장은 덜어 냈다. 한 표본 안의 관측값과 여러 표본에서 구한 통계량을 구분하면 된다.",
+      "updated": "2026-12-26T17:51:47.114286+00:00"
+    },
+    {
+      "id": "polish-fresh14",
+      "batch": "polish",
+      "article": "Permutation Test",
+      "role": "중복 허용 여부",
+      "title": "순열 검정",
+      "source": "https://zzong2006.github.io/statistic/permutation-test",
+      "lines": [
+        33,
+        33
+      ],
+      "original": "2. 수행 과정 상에서는 Bootstrap 은 중복을 허용하는 resampling 을 수행하는 반면 permutation test 는 중복없는 재배열을 수행한다는 차이점이 있다.",
+      "baseline": "2. 수행 과정 상에서는 Bootstrap 은 중복을 허용하는 resampling 을 수행하는 반면 permutation test 는 중복없는 재배열을 수행한다는 차이점이 있다.",
+      "previous": {
+        "text": "2. Bootstrap은 중복을 허용해 표본을 다시 추출하고(resampling), permutation test는 중복 없이 표본을 재배열한다.",
+        "confirmed": true,
+        "reason": "재배열한다. ..? 추출이랑 재배열은 서로 상호 배타적이진 않잖아.. 그냥 뭐 나름 괜찮ㄴ긴해 문장은",
+        "revision": 6,
+        "proposal": "2. Bootstrap은 중복을 허용해 표본을 다시 추출하고(resampling), permutation test는 중복 없이 표본을 재배열한다."
+      },
+      "proposal": "2. Bootstrap에서는 표본을 다시 추출할 때(resampling) 같은 관측치를 여러 번 뽑을 수 있다. permutation test에서는 각 관측치를 한 번씩만 사용해 순서를 바꾼다.",
+      "revised": "2. Bootstrap에서는 표본을 다시 추출할 때(resampling) 같은 관측치를 여러 번 뽑을 수 있다. permutation test에서는 각 관측치를 한 번씩만 사용해 순서를 바꾼다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "부트스트랩도 permutation test 와 유사하게 추정량 (estimator) 에 대한 분포를 확인하게 해주는 비모수 통계 기법이다.\n\n다음은 순열 검정과 부트스트랩의 두 가지 차이점이다.\n\n1. bootstrap 은 estimator 의 confidence interval 을 확인하기 위한 목적으로 주로 사용되는 반면, Permutation test 는 null hypothesis 를 test 하기 위해 만들어졌다.",
+        "after": "순열 검정 ?\n\nAB Test 를 위한 방법 중 하나"
+      },
+      "reviewOf": "fresh14",
+      "round": 5,
+      "rationale": "추출과 재배열은 함께 할 수도 있다. 같은 관측치를 여러 번 쓸 수 있는지를 기준으로 두 방법을 비교했다.",
+      "extraContext": "예를 들어 관측치 A, B, C가 있다고 하자. Bootstrap으로 A, A, C를 뽑을 수 있다. 순열 검정에서 B, C, A로 순서를 바꾸면 원래의 세 관측치가 한 번씩 들어간다."
+    },
+    {
+      "id": "polish-fresh23",
+      "batch": "polish",
+      "article": "Hierarchical Navigable Small World (HNSW)",
+      "role": "계산 대상과 용어",
+      "title": "HNSW",
+      "source": "https://zzong2006.github.io/retrieval/indexing/hnsw",
+      "lines": [
+        220,
+        222
+      ],
+      "original": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "baseline": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "previous": {
+        "text": "• 조건을 만족하는 상품이 1%에 불과하면 해당 상품에 대응하는 점들이 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 점을 찾기 어려워 탐색 시간이 길어지고, 후보 목록을 채우기도 어렵다.\n• 조건을 만족하는 상품이 적을 때는 해당 상품만 추려서 전부 계산하는 편이 더 빠르고 정확하다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 조건을 만족하는 상품이 1%에 불과하면 해당 상품에 대응하는 점들이 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 점을 찾기 어려워 탐색 시간이 길어지고, 후보 목록을 채우기도 어렵다.\n• 조건을 만족하는 상품이 적을 때는 해당 상품만 추려서 전부 계산하는 편이 더 빠르고 정확하다."
+      },
+      "proposal": "• 전체 상품 중 검색 조건을 만족하는 상품이 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 찾기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 이처럼 조건을 만족하는 상품이 적으면 해당 상품만 추려 검색어와 각 상품 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다.",
+      "revised": "• 전체 상품 중 검색 조건을 만족하는 상품이 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 찾기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 이처럼 조건을 만족하는 상품이 적으면 해당 상품만 추려 검색어와 각 상품 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "\"재고가 있는 상품 중에서\", \"5 만 원 이하 중에서\" 처럼 조건이 붙는 검색이 많다.\n\n그래프를 따라가며 조건에 맞는 점만 결과에 담으면, 조건이 좁을수록 recall 이 떨어진다.\n\n• 조건에 안 맞는 점도 길로는 지나가야 그래프가 끊기지 않는다.",
+        "after": "조건이 얼마나 좁은지에 따라 방법을 고르는 이야기는 Filtered Vector Search 에 있다."
+      },
+      "reviewOf": "fresh23",
+      "round": 5,
+      "rationale": "mmap 검수본과 마찬가지로 그래프의 점을 point로 표기하고, “전부 계산한다”에서 계산 대상인 거리를 밝혔다."
+    },
+    {
+      "id": "polish-fresh10",
+      "batch": "polish",
+      "article": "Accuracy",
+      "role": "지표를 같은 순서로 비교",
+      "title": "Accuracy와 AUC",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/accuracy",
+      "lines": [
+        34,
+        35
+      ],
+      "original": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "baseline": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "previous": {
+        "text": "1. 모든 메일에 똑같이 낮은 점수를 줘서 전부 정상으로 분류하면 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매길 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델의 AUC는 1이다. 하지만 기준값을 그 점수보다 높게 설정하면 스팸도 정상으로 분류하므로 Accuracy는 똑같이 99%다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "1. 모든 메일에 똑같이 낮은 점수를 줘서 전부 정상으로 분류하면 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매길 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델의 AUC는 1이다. 하지만 기준값을 그 점수보다 높게 설정하면 스팸도 정상으로 분류하므로 Accuracy는 똑같이 99%다."
+      },
+      "proposal": "1. 모든 메일에 똑같이 낮은 점수를 주는 모델은 모든 메일을 정상으로 분류해 Accuracy가 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델도 기준값을 그 점수보다 높게 설정하면 스팸까지 정상으로 분류해 Accuracy가 99%다. 이때 AUC는 1이다.",
+      "revised": "1. 모든 메일에 똑같이 낮은 점수를 주는 모델은 모든 메일을 정상으로 분류해 Accuracy가 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델도 기준값을 그 점수보다 높게 설정하면 스팸까지 정상으로 분류해 Accuracy가 99%다. 이때 AUC는 1이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• Accuracy 를 계산하려면 \"점수가 0.5 이상이면 스팸\" 처럼 기준값 (threshold) 을 먼저 정해야 한다. 기준값을 바꾸면 Accuracy 도 바뀐다.\n• AUC 는 기준값을 처음부터 끝까지 바꿔 본 결과를 숫자 하나로 줄인 값이다.\n• 스팸 한 통과 정상 메일 한 통을 무작위로 골랐을 때, 스팸 점수가 더 높을 확률과 같다.\n\n앞의 스팸 1 통 예시로 두 값을 나란히 놓으면 차이가 드러난다.",
+        "after": "Accuracy 가 같아도 순서를 매기는 능력은 전혀 다를 수 있다."
+      },
+      "reviewOf": "fresh10",
+      "round": 5,
+      "rationale": "두 모델 모두 분류 조건과 Accuracy를 먼저 쓰고 AUC를 뒤에 배치해, 같은 지표끼리 비교할 수 있게 했다."
+    },
+    {
+      "id": "polish-fresh30",
+      "batch": "polish",
+      "article": "Deadlock",
+      "role": "점유와 대기의 주체",
+      "title": "Deadlock",
+      "source": "https://zzong2006.github.io/os/deadlock",
+      "lines": [
+        18,
+        19
+      ],
+      "original": "2. 점유 및 대기 (Hold And Wait)\n• 최소한 하나의 자원을 점유하고 있으면서 다른 프로세스에 할당되어 사용하고 있는 자원을 추가로 점유하기 위해 대기하는 프로세스가 있어야 한다.",
+      "baseline": "2. 점유 및 대기 (Hold And Wait)\n• 최소한 하나의 자원을 점유하고 있으면서 다른 프로세스에 할당되어 사용하고 있는 자원을 추가로 점유하기 위해 대기하는 프로세스가 있어야 한다.",
+      "previous": {
+        "text": "2. 점유 및 대기(Hold And Wait)\n• 하나 이상의 자원을 점유한 채 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리는 프로세스가 있어야 한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "2. 점유 및 대기(Hold And Wait)\n• 하나 이상의 자원을 점유한 채 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리는 프로세스가 있어야 한다."
+      },
+      "proposal": "2. 점유 및 대기(Hold And Wait)\n• 어떤 프로세스가 하나 이상의 자원을 점유하고 있다. 이 상태에서 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리면 점유 및 대기 조건이 성립한다.",
+      "revised": "2. 점유 및 대기(Hold And Wait)\n• 어떤 프로세스가 하나 이상의 자원을 점유하고 있다. 이 상태에서 다른 프로세스가 사용 중인 자원을 추가로 할당받기 위해 기다리면 점유 및 대기 조건이 성립한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "1. 상호배제 (Mutual Exclusion)\n• 자원은 한 번에 한 프로세스만이 사용할 수 있어야 한다.",
+        "after": "3. 비선점 (No preemption)\n• 해당 작업이 완료되기 전까지는 자원이 반환되지 않는 것.\n• 다른 프로세스에 할당된 자원은 사용이 끝날 때까지 강제로 빼앗을 수 없어야 한다."
+      },
+      "reviewOf": "fresh30",
+      "round": 5,
+      "rationale": "한 문장에 두 프로세스가 등장해 누가 어떤 자원을 기다리는지 구분하기 어려웠다. 자원을 이미 점유한 프로세스가 다른 자원을 기다린다는 순서로 썼다."
+    },
+    {
+      "id": "fresh33",
+      "batch": "E",
+      "article": "Exploration and Exploitation trade-off",
+      "role": "콘텐츠 선택 기준",
+      "title": "탐색과 활용",
+      "source": "https://zzong2006.github.io/rl/exploration-and-exploitation-trade-off",
+      "lines": [
+        7,
+        7
+      ],
+      "original": "• 임의로 아무 콘텐츠나 시도해보며 콘텐츠의 반응률을 유추하는 과정을 탐색 (explore) 라고 부르며, 지금까지 반응률이 가장 높았던 콘텐츠를 노출시키는 것을 활용 (exploit) 이라 부른다.",
+      "baseline": "• 임의로 아무 콘텐츠나 시도해보며 콘텐츠의 반응률을 유추하는 과정을 탐색 (explore) 라고 부르며, 지금까지 반응률이 가장 높았던 콘텐츠를 노출시키는 것을 활용 (exploit) 이라 부른다.",
+      "previous": null,
+      "proposal": "• 탐색(explore)은 콘텐츠를 임의로 노출해 반응률을 추정하는 과정이다. 활용(exploit)은 지금까지 반응률이 가장 높았던 콘텐츠를 노출하는 과정이다.",
+      "revised": "• 탐색(explore)은 콘텐츠를 임의로 노출해 반응률을 추정하는 과정이다. 활용(exploit)은 지금까지 반응률이 가장 높았던 콘텐츠를 노출하는 과정이다.",
+      "reason": "뭐,, 낫배드..",
+      "revision": 3,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "",
+        "after": "• Exploit 과 explore 는 trade-off 관계이므로, 이 둘을 잘 조절하는 것이 Multi-Armed Bandit 의 핵심이다.\n\nThompson sampling"
+      },
+      "updated": "2026-12-26T17:38:30.385326+00:00"
+    },
+    {
+      "id": "fresh34",
+      "batch": "E",
+      "article": "Daily Temperatures",
+      "role": "반복문 종료 조건",
+      "title": "Daily Temperatures",
+      "source": "https://zzong2006.github.io/algorithms/problems/daily-temperatures",
+      "lines": [
+        66,
+        66
+      ],
+      "original": "이 성질 덕분에 맨 위만 확인하면 된다. 맨 위가 오늘보다 높거나 같으면, 그 아래는 맨 위와 같거나 더 높으므로 볼 필요가 없다. 그래서 while 은 맨 위가 오늘보다 낮은 동안만 돈다.",
+      "baseline": "이 성질 덕분에 맨 위만 확인하면 된다. 맨 위가 오늘보다 높거나 같으면, 그 아래는 맨 위와 같거나 더 높으므로 볼 필요가 없다. 그래서 while 은 맨 위가 오늘보다 낮은 동안만 돈다.",
+      "previous": null,
+      "proposal": "스택 맨 위의 기온이 오늘 기온보다 높거나 같으면 그 아래의 기온도 모두 오늘 기온보다 높거나 같다. 따라서 맨 위의 기온만 확인하면 된다. while문은 스택 맨 위의 기온이 오늘 기온보다 낮을 때만 반복한다.",
+      "revised": "Stack 맨 위의 기온이 오늘 기온보다 높거나 같으면 그 아래의 기온도 모두 오늘 기온보다 높거나 같다. 따라서 맨 위의 기온만 확인하면 된다. while 문은 stack 맨 위의 기온이 오늘 기온보다 낮을 때만 반복한다.",
+      "reason": "이건 뭔가 알고리즘이라서 잘쓴것 같지만 사실 약간 내용자체를 이해못해서 판단불가하긴해",
+      "revision": 9,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "왜 \"단조\" 스택인가\n\n스택 안의 온도는 아래에서 위로 갈수록 항상 같거나 낮다. 더 높은 온도가 들어오면 그보다 낮은 것들이 전부 빠진 뒤에 들어가기 때문이다.",
+        "after": "시간 복잡도가 O(n) 인 이유\n\nfor 안에 while 이 있어서 $O(n^2)$ 처럼 보이지만 실제로는 $O(n)$ 이다."
+      },
+      "updated": "2026-12-26T17:39:09.507222+00:00",
+      "extraContext": "문제는 오늘보다 기온이 높은 날이 며칠 뒤에 오는지 구하는 것이다. 아직 답을 찾지 못한 날의 인덱스를 stack에 넣는다. 아래에서 위로 갈수록 기온은 같거나 낮다.\n\n원문 예시에서 stack에 남은 날의 기온은 아래부터 75, 71, 69다. 오늘 기온이 72라면 위에서부터 69와 71에 해당하는 날을 꺼낸다. 두 날 모두 오늘이 처음으로 더 따뜻해진 날이다. 이제 맨 위는 75다. 오늘은 75보다 따뜻하지 않으므로 여기서 멈춘다."
+    },
+    {
+      "id": "fresh35",
+      "batch": "E",
+      "article": "Apache Iceberg",
+      "role": "중복 문서 예시",
+      "title": "Apache Iceberg",
+      "source": "https://zzong2006.github.io/data_engineering/apache-iceberg",
+      "lines": [
+        17,
+        17
+      ],
+      "original": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "baseline": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "previous": null,
+      "proposal": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS가 관리하는 대상은 파일이다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 여부를 판단하지 않는다.",
+      "revised": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS가 관리하는 대상은 파일이다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 여부를 판단하지 않는다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Apache Iceberg는 대용량 분석 테이블을 파일 위에서 안전하게 관리하기 위한 open table format이다.\n\n여기서 중요한 말은 \"테이블 포맷\"이다. Iceberg는 HDFS나 S3처럼 파일을 저장하는 저장소도 아니고, Apache Spark나 Presto처럼 쿼리를 실행하는 엔진도 아니다. 파일 저장소 위에 있는 데이터를 여러 엔진이 같은 테이블처럼 읽고 쓰게 해 주는 규칙과 메타데이터 계층에 가깝다.",
+        "after": "반대로 Iceberg 테이블은 이 파일들을 테이블로 관리한다. Spark가 MERGE INTO를 실행하면, 같은 key를 가진 row를 갱신하거나 새 row를 넣는 식으로 최종 테이블 상태를 만들 수 있다."
+      }
+    },
+    {
+      "id": "fresh36",
+      "batch": "E",
+      "article": "LLM 대량 분류와 속성 추출",
+      "role": "평가 지표의 한계",
+      "title": "LLM 분류 결과 검증",
+      "source": "https://zzong2006.github.io/generative_ai/llm/llm-%EB%8C%80%EB%9F%89-%EB%B6%84%EB%A5%98%EC%99%80-%EC%86%8D%EC%84%B1-%EC%B6%94%EC%B6%9C",
+      "lines": [
+        180,
+        183
+      ],
+      "original": "3. judge 와 사람의 일치도 검증: 골드셋에서 다수결 정답과 사람 정답이 얼마나 맞는지 본다.\n• 우연히 맞는 몫을 빼려면 Cohen's kappa 를 쓴다.\n• 한 카테고리가 대부분이면 전부 그 카테고리로 붙여도 일치율이 높게 나오기 때문이다.\n• 일치도가 낮으면 2 단계에서 낸 정확도 숫자를 믿을 수 없다.",
+      "baseline": "3. judge 와 사람의 일치도 검증: 골드셋에서 다수결 정답과 사람 정답이 얼마나 맞는지 본다.\n• 우연히 맞는 몫을 빼려면 Cohen's kappa 를 쓴다.\n• 한 카테고리가 대부분이면 전부 그 카테고리로 붙여도 일치율이 높게 나오기 때문이다.\n• 일치도가 낮으면 2 단계에서 낸 정확도 숫자를 믿을 수 없다.",
+      "previous": null,
+      "proposal": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리가 대부분을 차지하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다.",
+      "revised": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리가 대부분을 차지하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "2. LLM-as-a-judge 다수결: 매일 처리한 글의 일부(예: 1%)를 서로 다른 LLM 여러 개에 다시 분류시키고, 다수결로 정답을 만든다.\n• 주로 쓰는 모델(주 모델)의 정확도를 이 정답 기준으로 매일 측정한다.\n• 프롬프트, 모델, 후보 좁히기 방식을 바꿀 때마다 이 정확도가 나빠지지 않았는지 본다.\n• 당근 사례가 이 방식이다. 글에 실린 설정 예시는 주 모델 하나, 평가 모델 셋, 샘플 비율 1% 다.",
+        "after": "4. 서비스 지표: 결국 이 라벨을 쓰는 검색과 추천이 좋아졌는지 본다.\n• 카테고리로 결과를 좁히는 검색에서 원하는 글이 빠지지 않는지, 같은 카테고리만 줄줄이 나오지 않는지를 A/B 테스트로 확인한다."
+      }
+    },
+    {
+      "id": "fresh37",
+      "batch": "E",
+      "article": "PageRank",
+      "role": "행동별 가중치",
+      "title": "PageRank",
+      "source": "https://zzong2006.github.io/retrieval/ranking/pagerank",
+      "lines": [
+        350,
+        350
+      ],
+      "original": "• edge weight를 어떻게 둘지 정해야 한다. 클릭, 구매, 재방문, 체류 시간 같은 interaction을 같은 weight로 볼지 다르게 볼지에 따라 결과가 크게 바뀐다.",
+      "baseline": "• edge weight를 어떻게 둘지 정해야 한다. 클릭, 구매, 재방문, 체류 시간 같은 interaction을 같은 weight로 볼지 다르게 볼지에 따라 결과가 크게 바뀐다.",
+      "previous": null,
+      "proposal": "• 클릭, 구매, 재방문, 체류 시간 등의 interaction에 어떤 가중치(edge weight)를 부여할지 정해야 한다. 모든 interaction에 같은 가중치를 부여할 때와 각각 다른 가중치를 부여할 때의 결과가 크게 달라진다.",
+      "revised": "• 클릭, 구매, 재방문, 체류 시간 등의 interaction에 어떤 가중치(edge weight)를 부여할지 정해야 한다. 모든 interaction에 같은 가중치를 부여할 때와 각각 다른 가중치를 부여할 때의 결과가 크게 달라진다.",
+      "reason": "",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "실무에서 볼 포인트\n\n• graph 방향을 먼저 정해야 한다. web에서는 page가 link하는 방향이 자연스럽지만, 추천 graph에서는 user -> item, item -> user, bidirectional edge 중 무엇을 쓸지에 따라 의미가 달라진다.",
+        "after": "• $\\alpha$가 커질수록 random walk가 graph 멀리까지 퍼지고, 작을수록 seed 주변에 머문다. PPR에서는 이 값이 후보를 넓게 가져올지, 가까운 후보 위주로 가져올지를 조절한다.\n• global PageRank는 popularity bias를 강화하기 쉽다. 추천에서는 PPR, topic-sensitive PageRank, degree normalization, freshness signal 등을 함께 고려하는 편이 안전하다."
+      },
+      "updated": "2026-12-26T17:39:40.173156+00:00"
+    },
+    {
+      "id": "fresh38",
+      "batch": "E",
+      "article": "Sharding",
+      "role": "데이터 배정 예시",
+      "title": "Sharding",
+      "source": "https://zzong2006.github.io/database/sharding",
+      "lines": [
+        19,
+        19
+      ],
+      "original": "아래 그림에서는 사용자 데이터를 여러 개의 샤드로 나눈 예시를 보여줍니다. 사용자 ID 를 기준으로 해시 함수를 적용하여 어떤 샤드에 해당 사용자의 데이터를 저장할지 결정합니다. 예를 들어 user_id % 3 이라는 해시 함수를 사용하면, 사용자 ID 값에 따라 3 개의 샤드 중 하나에 데이터가 배정됩니다.",
+      "baseline": "아래 그림에서는 사용자 데이터를 여러 개의 샤드로 나눈 예시를 보여줍니다. 사용자 ID 를 기준으로 해시 함수를 적용하여 어떤 샤드에 해당 사용자의 데이터를 저장할지 결정합니다. 예를 들어 user_id % 3 이라는 해시 함수를 사용하면, 사용자 ID 값에 따라 3 개의 샤드 중 하나에 데이터가 배정됩니다.",
+      "previous": null,
+      "proposal": "아래 그림은 사용자 데이터를 여러 샤드에 나누어 저장한 예시입니다. 사용자 ID에 해시 함수를 적용해 데이터를 저장할 샤드를 결정합니다. 예를 들어 해시 함수로 user_id % 3을 사용하면 나머지에 따라 3개 샤드 중 하나에 사용자 데이터를 저장합니다.",
+      "revised": "아래 그림은 사용자 데이터를 여러 샤드에 나누어 저장한 예시입니다. 사용자 ID에 해시 함수를 적용해 데이터를 저장할 샤드를 결정합니다. 예를 들어, 해시 함수로 user_id % 3을 사용하면 나머지에 따라 3개 샤드 중 하나에 사용자 데이터를 저장합니다.",
+      "reason": "",
+      "revision": 2,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "예시",
+        "after": "이러한 방식은 대규모 시스템에서 효율적으로 데이터를 관리하고 빠르게 접근할 수 있도록 도와줍니다."
+      },
+      "updated": "2026-12-26T17:49:51.497753+00:00"
+    },
+    {
+      "id": "fresh39",
+      "batch": "E",
+      "article": "Precision",
+      "role": "질문으로 정의하기",
+      "title": "Precision",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/precision",
+      "lines": [
+        13,
+        13
+      ],
+      "original": "모델이 positive 하다고 예측한 것들 중에서, 얼마나 많은 true positive 가 존재하는가?",
+      "baseline": "모델이 positive 하다고 예측한 것들 중에서, 얼마나 많은 true positive 가 존재하는가?",
+      "previous": null,
+      "proposal": "모델이 positive로 예측한 항목 중 실제로 positive인 항목(true positive)은 얼마나 되는가?",
+      "revised": "모델이 positive로 예측한 항목 중 실제로 positive인 항목(true positive)은 얼마나 되는가?",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "Precision ?\n\nLaymen 정의",
+        "after": "Recall과의 분모 차이, threshold를 바꿀 때의 변화, F1으로 묶는 방법은 분류 모델의 학습과 평가에서 같은 예제로 비교한다.\n\nFormulation"
+      },
+      "updated": "2026-12-26T17:39:53.578396+00:00"
+    },
+    {
+      "id": "fresh40",
+      "batch": "E",
+      "article": "Prompt Compression",
+      "role": "도입을 검토할 조건",
+      "title": "Prompt Compression",
+      "source": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+      "lines": [
+        45,
+        45
+      ],
+      "original": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "baseline": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "previous": null,
+      "proposal": "prompt가 짧으면 압축에 드는 비용 때문에 압축 효과가 크지 않을 수 있다. 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "revised": "prompt가 짧으면 압축에 드는 비용 때문에 압축 효과가 크지 않을 수 있다. 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "도입 여부는 아래 지표를 같이 보고 판단해야 한다.\n\n1. compression time\n2. target LLM TTFT\n3. end-to-end latency\n4. input token cost\n5. answer correctness\n6. citation faithfulness\n7. compression ratio adherence",
+        "after": "References\n\n• Prompt Compression Trends - From Token Pruning to Context Engineering"
+      }
+    },
+    {
+      "id": "retry-retry-fresh09",
+      "batch": "retry",
+      "article": "Bloom Filter",
+      "role": "비트의 위치와 값",
+      "title": "Bloom Filter",
+      "source": "https://zzong2006.github.io/database/data_structure/bloom-filter",
+      "lines": [
+        25,
+        25
+      ],
+      "original": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "baseline": "추가와 동일하게 k 개의 함수를 통과시켜 k 개의 bit position 을 확인하여 값이 모두 1 인지 본다. 만약 하나라도 0 이 있으면 해당 원소는 반드시 집합에 존재하지 않는다. 모두 1 이면 집합에 존재할 수 있다.",
+      "previous": {
+        "text": "어떤 원소가 집합에 있는지 확인하려면, 원소를 추가할 때 사용한 k개의 해시 함수에 그 원소를 입력하여 k 개의 비트를 확인한다. 이때, 해당 비트는 위치의 비트가 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다.",
+        "confirmed": false,
+        "reason": "그 원소를 입력하여 k 개의 비트를 확인한다. 이때, 해당 비트는 위치의 비트가 모두 1인지 확인한다. -> 이게 좀 애매하다 다시써줘봐",
+        "revision": 39,
+        "proposal": "어떤 원소가 집합에 있는지 확인하려면 원소를 추가할 때 사용한 k개의 해시 함수에 그 원소를 입력한다. 각 함수가 가리키는 위치의 비트가 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다."
+      },
+      "proposal": "원소를 추가할 때 사용한 k개의 해시 함수에 찾으려는 원소를 각각 입력한다. 각 해시 함수의 결과는 비트 배열에서 확인할 위치를 가리킨다. 이렇게 찾은 k개 위치의 비트 값이 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다.",
+      "revised": "원소를 추가할 때 사용한 k개의 해시 함수에 찾으려는 원소를 각각 입력한다. 각 해시 함수의 결과는 비트 배열에서 확인할 위치를 가리킨다. 이렇게 찾은 k개 위치의 비트 값이 모두 1인지 확인한다.\n\n• 하나라도 0이면 이 원소는 집합에 없다.\n• 모두 1이면 이 원소가 집합에 있을 가능성은 있지만, 확실히 있다고 판단할 수는 없다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "원소 추가\n\n각 k 개의 해시 함수를 통과시켜 k 개의 bit position 을 얻은 뒤에 1 로 설정한다.\n\n원소 질의",
+        "after": "예시\n\n집합 {x, y, z} 를 표현한 예시다. 색이 있는 화살표는 각 집합의 원소들이 bit array 내에 매핑된 포지션을 나타낸다. 또한 m=18 이고 k=3 이다."
+      },
+      "reviewOf": "retry-fresh09",
+      "round": 7,
+      "rationale": "해시 함수로 위치를 구하는 단계와 그 위치에서 비트 값을 읽는 단계를 나눴다. 판정 조건은 기존 문장대로 유지했다.",
+      "extraContext": "원소를 추가하면 해시 함수가 가리키는 비트를 모두 1로 바꾼다. 예를 들어 x를 추가할 때 2번과 5번 비트가 1이 된다고 하자. 5번 비트가 0이면 x를 추가한 적이 없다는 뜻이다. 반면 다른 원소들을 추가하는 과정에서도 2번과 5번 비트가 모두 1이 될 수 있다. 그래서 두 비트가 모두 1이어도 x가 있다고 단정할 수 없다."
+    },
+    {
+      "id": "retry-fresh19",
+      "batch": "retry",
+      "article": "Pruning",
+      "role": "전용 하드웨어의 역할",
+      "title": "Pruning",
+      "source": "https://zzong2006.github.io/machine_learning/deep_learning/pruning",
+      "lines": [
+        63,
+        64
+      ],
+      "original": "• 연속한 weight 4 개마다 정확히 2 개를 0 으로 만든다 (그림의 오른쪽 끝).\n• 규칙이 정해져 있어서 NVIDIA Ampere 세대 (A100) 이후 GPU 는 이 모양을 전용 장치로 계산한다. NVIDIA 는 행렬 곱 처리량이 최대 2 배라고 밝힌다.",
+      "baseline": "• 연속한 weight 4 개마다 정확히 2 개를 0 으로 만든다 (그림의 오른쪽 끝).\n• 규칙이 정해져 있어서 NVIDIA Ampere 세대 (A100) 이후 GPU 는 이 모양을 전용 장치로 계산한다. NVIDIA 는 행렬 곱 처리량이 최대 2 배라고 밝힌다.",
+      "previous": {
+        "text": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• 이처럼 패턴이 일정해 NVIDIA Ampere 세대(A100)부터는 GPU의 전용 연산 장치를 사용할 수 있다. NVIDIA에 따르면 이런 방식을 통한 행렬 곱 처리량은 최대 2배로 개선된다.",
+        "confirmed": false,
+        "reason": "GPU의 전용 연산 장치를 사용할 수 있다 -> 이게 뭔소리지 어색한다",
+        "revision": 5,
+        "proposal": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• 이처럼 패턴이 일정해 NVIDIA Ampere 세대(A100)부터는 GPU의 전용 연산 장치를 사용할 수 있다. NVIDIA에 따르면 행렬 곱 처리량은 최대 2배로 개선된다."
+      },
+      "proposal": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• NVIDIA Ampere 세대(A100)부터는 GPU에 이 패턴의 weight로 행렬 곱을 수행하는 전용 하드웨어가 있다. NVIDIA에 따르면 이 방식으로 계산할 때 행렬 곱 처리량은 최대 2배로 늘어난다.",
+      "revised": "• 연속된 weight 4개마다 정확히 2개를 0으로 설정한다(그림 오른쪽 끝).\n• NVIDIA Ampere 세대(A100)부터는 GPU에 이 패턴의 weight로 행렬 곱을 수행할 수 있는 전용 방법이 존재한다. NVIDIA에 따르면 이 방식으로 계산할 때 처리량은 최대 2배로 늘어난다고 한다.",
+      "reason": "",
+      "revision": 8,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "구조적 pruning 은 별도 지원 없이 그대로 빨라진다.\n\n• 결과가 작지만 빈칸 없는 (dense) 행렬이라, 원래 쓰던 행렬 곱 kernel 이 더 작은 일을 할 뿐이다.\n\n그 중간에 2:4 희소성이 있다.",
+        "after": "• 비구조적보다 고를 자유가 적어 정확도는 조금 더 떨어지고, 구조적보다는 덜 떨어진다."
+      },
+      "reviewOf": "fresh19",
+      "round": 7,
+      "rationale": "어떤 연산을 전용 하드웨어가 처리하는지 밝히고, 직접 고친 문장처럼 처리량이 늘어나는 조건을 함께 썼다.",
+      "extraContext": "원문에서 이 패턴을 2:4 희소성이라고 부른다. 연속된 weight 4개 중 2개가 0인 경우다. 여기서 최대 2배라는 수치는 행렬 곱 처리량에 해당한다.",
+      "updated": "2026-12-26T17:59:09.247384+00:00"
+    },
+    {
+      "id": "retry-fresh24",
+      "batch": "retry",
+      "article": "TensorRT",
+      "role": "커널 실행 시간",
+      "title": "TensorRT",
+      "source": "https://zzong2006.github.io/mlops/tensorrt",
+      "lines": [
+        24,
+        24
+      ],
+      "original": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 빠른 구현이 다르다. 빌드 시점에 후보들을 실제로 재보고 가장 빠른 것을 고른다.",
+      "baseline": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 빠른 구현이 다르다. 빌드 시점에 후보들을 실제로 재보고 가장 빠른 것을 고른다.",
+      "previous": {
+        "text": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 가장 빠른 구현이 달라진다. 빌드할 때 각 후보의 실행 시간을 측정해 가장 빠른 커널을 선택한다.",
+        "confirmed": false,
+        "reason": "가장 빠른 구현이 달라진다 -> 이게 뭔소리지 실제 성능이 빠르다는거야? 아니면 구현 속도가 빠르다는거야?\n",
+        "revision": 8,
+        "proposal": "커널 자동 선택 — 같은 연산이라도 입력 크기와 GPU 아키텍처에 따라 가장 빠른 구현이 달라진다. 빌드할 때 각 후보의 실행 시간을 측정해 가장 빠른 커널을 선택한다."
+      },
+      "proposal": "커널 자동 선택 — 같은 연산을 수행해도 입력 크기와 GPU 아키텍처에 따라 커널별 실행 시간이 달라진다. TensorRT는 빌드할 때 후보 커널을 각각 실행해 보고 실행 시간이 가장 짧은 커널을 선택한다.",
+      "revised": "커널 자동 선택 — 같은 연산을 수행해도 입력 크기와 GPU 아키텍처에 따라 커널별 실행 시간이 달라진다. TensorRT는 빌드할 때 후보 커널을 각각 실행해 보고 실행 시간이 가장 짧은 커널을 선택한다.",
+      "reason": "굿",
+      "revision": 1,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "정밀도 낮추기 — FP32 대신 FP16 이나 INT8 로 계산한다 (Quantization).\n\n• FP16 · INT8 을 허용해도 모든 층이 낮아지지는 않는다. 빌더가 층마다 더 빠른 쪽을 고르고, 정확도에 민감한 층은 FP32 · FP16 으로 고정하도록 지정할 수 있다.\n• INT8 은 값의 범위를 정수 눈금에 맞춰야 해서, 대표 데이터를 넣어 각 층의 값 분포를 재는 보정 (calibration) 과정이 필요하다. 이미 양자화 정보가 들어 있는 모델 (QAT 로 학습한 모델) 은 그 정보를 그대로 쓴다.",
+        "after": "메모리 재사용 — 그래프가 고정돼 있으므로 어떤 텐서가 언제까지 살아 있어야 하는지 미리 알 수 있다. 수명이 겹치지 않는 텐서끼리 같은 메모리를 나눠 쓴다."
+      },
+      "reviewOf": "fresh24",
+      "round": 7,
+      "rationale": "“빠른 구현”은 개발에 드는 시간으로도 읽힌다. 여기서 비교하는 값은 GPU가 각 커널을 실행하는 데 걸린 시간이다.",
+      "extraContext": "같은 연산을 처리하는 두 커널 A와 B가 있다고 하자. A가 3 ms, B가 2 ms 걸렸다면 이 입력과 GPU에서는 B가 선택된다. 입력 크기가 달라지면 A의 실행 시간이 더 짧을 수도 있다.",
+      "updated": "2026-12-26T18:04:01.665290+00:00"
+    },
+    {
+      "id": "refine6-p12",
+      "article": "Cross-Encoder 최적화 기법",
+      "title": "계산량 예시",
+      "source": "https://zzong2006.github.io/retrieval/ranking/cross-encoder-%EC%B5%9C%EC%A0%81%ED%99%94-%EA%B8%B0%EB%B2%95",
+      "lines": [
+        25,
+        27
+      ],
+      "original": "• 문서 하나를 읽을 때 입력은 510토큰이다.\n• 문서 100개면 51,000토큰이고, 토큰마다 28층을 지난다.\n• 토큰이 층 하나를 지나는 일이 검색 한 번에 약 143만 번 일어난다.",
+      "proposal": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서 100개의 입력 길이는 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 각 layer가 처리한 토큰 수를 모두 합하면 검색 한 번에 약 143만 개다.",
+      "revised": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서 100개의 입력 길이는 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 각 layer가 처리한 토큰 수를 모두 합하면 검색 한 번에 약 143만 개다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": {
+        "text": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서가 100개면 입력은 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 검색 한 번에 처리하는 토큰 수를 layer별로 합하면 약 143만 개다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 문서 하나당 입력 길이는 510토큰이다.\n• 문서가 100개면 입력은 총 51,000토큰이고, 각 토큰은 28개의 layer를 거친다.\n• 검색 한 번에 처리하는 토큰 수를 layer별로 합하면 약 143만 개다."
+      },
+      "baseline": "• 문서 하나를 읽을 때 입력은 510토큰이다.\n• 문서 100개면 51,000토큰이고, 토큰마다 28층을 지난다.\n• 토큰이 층 하나를 지나는 일이 검색 한 번에 약 143만 번 일어난다.",
+      "context": {
+        "before": "비용을 정하는 네 가지\n\n검색어가 10토큰, 문서 하나가 500토큰이라고 하자. 모델은 28층짜리다.\n\n층 하나는 self-attention 과 MLP 를 묶은 블록이다. 토큰마다 벡터가 하나씩 있고, self-attention 에서 다른 토큰의 정보를 섞은 다음 MLP 에서 토큰마다 따로 계산한다. 이 블록을 28번 지나면 점수가 나온다. (Transformer)",
+        "after": "비용은 문서 수, 문서 길이, 층 수, 토큰 하나의 계산량을 곱한 값이다. 최적화 기법은 대부분 이 넷 중 하나를 줄인다."
+      },
+      "reviewOf": "p12",
+      "role": "토큰 수를 세는 기준",
+      "round": 6,
+      "rationale": "입력 길이와 각 layer가 처리한 토큰 수의 합을 구분했다. 같은 토큰도 layer를 지날 때마다 집계된다는 점이 드러나게 썼다.",
+      "refinedIn": 6,
+      "priorFeedback": " 토큰마다 28층을 지난다 -> 이게 무슨소린지 잘 모르겠음 28층이 어떤 맥락에서 나온건지? 이건 아예 다시 써야할듯"
+    },
+    {
+      "id": "refine6-p33",
+      "article": "한국어 검색 토크나이징",
+      "title": "‘스벅’ 검색 결과",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        83,
+        84
+      ],
+      "original": "• 줄임말: 스벅 은 혼자 검색하면 벅 이 남지만, doc3 제목 안에서는 스, 벅 이 감탄사 · 부사로 분석돼 둘 다 빠진다.\n  • 검색어와 제목에 똑같은 스벅 이 있는데도 결과가 0 건이다.",
+      "proposal": "• 줄임말 — ‘스벅’만 검색하면 분석 결과에 ‘벅’이 남는다. 반면 doc3의 제목에 있는 ‘스벅’은 ‘스’와 ‘벅’이 각각 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 이 때문에 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다.",
+      "revised": "• 줄임말 — ‘스벅’만 검색하면 분석 결과에 ‘벅’이 남는다. 반면 doc3의 제목에 있는 ‘스벅’은 ‘스’와 ‘벅’이 각각 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 이 때문에 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": {
+        "text": "• 줄임말: ‘스벅’만 검색하면 ‘벅’이 남지만, doc3의 제목에서는 ‘스’와 ‘벅’이 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 줄임말: ‘스벅’만 검색하면 ‘벅’이 남지만, doc3의 제목에서는 ‘스’와 ‘벅’이 감탄사와 부사로 분석돼 둘 다 제외된다.\n  • 검색어와 제목에 모두 ‘스벅’이 들어 있어도 검색 결과는 0건이다."
+      },
+      "baseline": "• 줄임말: 스벅 은 혼자 검색하면 벅 이 남지만, doc3 제목 안에서는 스, 벅 이 감탄사 · 부사로 분석돼 둘 다 빠진다.\n  • 검색어와 제목에 똑같은 스벅 이 있는데도 결과가 0 건이다.",
+      "context": {
+        "before": "같은 분석기로 사전에 없는 말이 든 제목을 자른 결과다.\n\n\n아이폰 케이스 팝니다   → 아이폰, 케이스, 팝, 니다\n아이퐁                 → 퐁\n스벅 기프티콘          → 기프, 티, 콘\n스벅                   → 벅\n꾸안꾸 니트 팝니다     → 꿉, 꿉, 니트, 팝, 니\n에어팟프로 미개봉       → 에어, 팟, 프로, 미, 개봉\n\n\n• 오타: 아이퐁 은 아이(감탄사) 와 퐁 으로 잘리고 아이 가 빠져 퐁 만 남는다.\n  • doc2 의 아이폰 과 겹치는 term 이 없어서 doc2 를 못 찾는다.",
+        "after": "• 신조어: 꾸안꾸(꾸민 듯 안 꾸민 듯)는 뜻 없는 꿉, 꿉 이 된다.\n• 상품명: 에어팟 은 에어, 팟 으로, 미개봉 은 미, 개봉 으로 쪼개진다.\n• 흔한 말도 틀린다. 팝니다 가 동사 팔다 가 아니라 명사 팝 으로 분석된다.\n\n같은 말도 앞뒤 문맥에 따라 다르게 잘린다.\n\n• 형태소 분석기는 문장 전체에서 가장 그럴듯한 분석을 고른다.\n• 그래서 사전에 없는 말은 혼자 있을 때와 문장 속에 있을 때 결과가 달라진다.\n• 검색어는 짧고 제목은 길어서, 같은 말이 양쪽에서 다른 term 이 되기 쉽다."
+      },
+      "reviewOf": "p33",
+      "role": "검색어와 제목의 분석 결과",
+      "round": 6,
+      "rationale": "검색어와 문서 제목을 나눠 설명하고, 어떤 글자가 어떤 품사로 분석됐는지 짝지었다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-p34",
+      "article": "한국어 검색 토크나이징",
+      "title": "n-gram 설명",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        112,
+        112
+      ],
+      "original": "n-gram 은 단어를 글자 n 개씩 한 칸씩 밀며 자른 조각이다 (n-gram). 한국어 검색에서는 두 글자씩 자르는 bigram 을 흔히 쓴다. Elasticsearch 의 ngram tokenizer 에 최소 · 최대 길이를 2 로 주고, 글자와 숫자만 단어로 보게 하면 이렇게 잘린다.",
+      "proposal": "n-gram은 단어 안에서 시작 위치를 한 글자씩 옮겨 가며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다.",
+      "revised": "n-gram은 단어 안에서 시작 위치를 한 글자씩 옮겨 가며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": {
+        "text": "n-gram은 단어에서 한 글자씩 이동하며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "n-gram은 단어에서 한 글자씩 이동하며 n글자씩 추출한 문자열이다. 한국어 검색에서는 두 글자씩 추출하는 bigram을 흔히 사용한다. Elasticsearch의 ngram tokenizer에서 최소 길이와 최대 길이를 모두 2로 설정하고 글자와 숫자만 단어로 인식하도록 하면 다음과 같이 나뉜다."
+      },
+      "baseline": "n-gram 은 단어를 글자 n 개씩 한 칸씩 밀며 자른 조각이다 (n-gram). 한국어 검색에서는 두 글자씩 자르는 bigram 을 흔히 쓴다. Elasticsearch 의 ngram tokenizer 에 최소 · 최대 길이를 2 로 주고, 글자와 숫자만 단어로 보게 하면 이렇게 잘린다.",
+      "context": {
+        "before": "사전에 있는 복합명사를 어떻게 남길지는 decompound_mode 로 정한다.\n\n• discard (기본값): 쪼갠 조각만 남긴다 (가곡역 → 가곡, 역).\n• mixed: 원래 말과 조각을 함께 남긴다 (가곡역 → 가곡역, 가곡, 역).\n• none: 쪼개지 않는다.\n\nn-gram",
+        "after": "캠핑의자 팝니다       → 캠핑, 핑의, 의자, 팝니, 니다\n아이폰 케이스 팝니다   → 아이, 이폰, 케이, 이스, 팝니, 니다\n스벅 기프티콘          → 스벅, 기프, 프티, 티콘\n바지락 1kg            → 바지, 지락, 1k, kg\n청바지 팝니다         → 청바, 바지, 팝니, 니다"
+      },
+      "reviewOf": "p34",
+      "role": "이동 단위와 추출 길이",
+      "round": 6,
+      "rationale": "한 번에 한 글자씩 바뀌는 것은 시작 위치이고, 한 번에 추출하는 길이는 n글자다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-fresh17",
+      "batch": "C",
+      "article": "Inference Optimization",
+      "role": "요청별 대기 시간",
+      "title": "추론 최적화",
+      "source": "https://zzong2006.github.io/mlops/inference-optimization",
+      "lines": [
+        63,
+        64
+      ],
+      "original": "• 연산을 줄이면 요청 하나도 빨라지고, 같은 GPU 로 더 많은 요청을 처리한다.\n• 동적 배치는 요청을 모으려고 기다리는 시간만큼 latency 가 늘 수 있다. 대신 throughput 이 크게 오른다.",
+      "baseline": "• 연산을 줄이면 요청 하나도 빨라지고, 같은 GPU 로 더 많은 요청을 처리한다.\n• 동적 배치는 요청을 모으려고 기다리는 시간만큼 latency 가 늘 수 있다. 대신 throughput 이 크게 오른다.",
+      "previous": {
+        "text": "• 연산량을 줄이면 요청 하나를 처리하는 시간이 단축되고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput은 크게 개선되지만, 요청을 모으는 동안 대기 시간이 발생해 latency가 늘어날 수 있다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 연산량을 줄이면 요청 하나를 처리하는 시간이 단축되고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput은 크게 개선되지만, 요청을 모으는 동안 대기 시간이 발생해 latency가 늘어날 수 있다."
+      },
+      "proposal": "• 연산량을 줄이면 요청 하나를 처리하는 시간이 짧아지고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput이 크게 개선된다. 다만 요청을 모으는 동안 기다려야 하므로 각 요청의 latency는 늘어날 수 있다.",
+      "revised": "• 연산량을 줄이면 요청 당 latency 가 짧아지고, 같은 GPU로 더 많은 요청을 처리할 수 있다.\n• 동적 배치를 사용하면 throughput이 크게 개선된다. 다만 요청을 모으는 동안 기다려야 하므로 각 요청의 latency는 늘어날 수 있다.",
+      "reason": "",
+      "revision": 4,
+      "decision": "accepted",
+      "confirmed": true,
+      "context": {
+        "before": "latency 는 요청 하나가 응답을 받기까지 걸린 시간이고, throughput 은 초당 처리한 요청 수다.\n\n• 응답 예산은 latency 로 지킨다.\n• 서버를 몇 대 둘지는 throughput 이 정한다.\n\n대부분 기법은 둘을 함께 좋게 만들지만, 동적 배치는 둘을 맞바꾼다.",
+        "after": "응답 예산은 평균이 아니라 느린 쪽 끝으로 지킨다.\n\n• 평균이 10 ms 여도 100 번 중 한 번이 50 ms 면, 그 한 번의 사용자는 느린 화면을 본다.\n• 그래서 latency 는 보통 p99 로 측정한다. 요청 100 개 중 99 개가 이 시간 안에 끝난다는 뜻이다."
+      },
+      "reviewOf": "fresh17",
+      "round": 6,
+      "rationale": "throughput이 개선되는 것과 개별 요청의 응답 시간이 길어질 수 있다는 점을 나눠 썼다.",
+      "refinedIn": 6,
+      "priorFeedback": "",
+      "updated": "2026-12-26T17:54:24.448367+00:00"
+    },
+    {
+      "id": "refine6-fresh29",
+      "batch": "D",
+      "article": "F1 Score",
+      "role": "가중치와 오류 비용",
+      "title": "F1 Score",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/f1-score",
+      "lines": [
+        64,
+        64
+      ],
+      "original": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "baseline": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "previous": {
+        "text": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 가중치는 각 클래스의 실제 샘플 수로 정한다. 사업적 중요도는 이 가중치에 반영되지 않으므로 클래스마다 오류 비용이 다르면 비용 기준으로도 따로 평가한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 가중치는 각 클래스의 실제 샘플 수로 정한다. 사업적 중요도는 이 가중치에 반영되지 않으므로 클래스마다 오류 비용이 다르면 비용 기준으로도 따로 평가한다."
+      },
+      "proposal": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 각 클래스의 실제 샘플 수를 가중치로 사용하므로 클래스의 사업적 중요도는 반영되지 않는다. 클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다.",
+      "revised": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 각 클래스의 실제 샘플 수를 가중치로 사용하므로 클래스의 사업적 중요도는 반영되지 않는다. 클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다.",
+      "reason": "클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다. -> 먼소리지",
+      "revision": 2,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "어느 방식이 가장 좋은가?\n\n만약 분류하려는 class 가 모두 중요하고, 데이터셋의 클래스가 불균형하다면 macro average 가 무난한 선택이 될 것이다.",
+        "after": "마지막으로 데이터셋의 클래스가 밸런스가 맞고 전반적인 performance 를 쉽게 이해할 수 있는 metric 을 고려한다면 micro average 방식이 좋다."
+      },
+      "reviewOf": "fresh29",
+      "round": 6,
+      "rationale": "어떤 값을 가중치로 사용하는지 밝히고, 오류 비용을 따로 평가하는 조건을 별도 문장으로 분리했다.",
+      "refinedIn": 6,
+      "priorFeedback": "",
+      "updated": "2026-12-26T18:03:33.682339+00:00"
+    },
+    {
+      "id": "refine6-fresh31",
+      "batch": "D",
+      "article": "Bias-variance tradeoff",
+      "role": "어떤 평균과 비교하는지",
+      "title": "Bias-variance tradeoff",
+      "source": "https://zzong2006.github.io/machine_learning/generalization/bias-variance-tradeoff",
+      "lines": [
+        41,
+        41
+      ],
+      "original": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "baseline": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "previous": {
+        "text": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다."
+      },
+      "proposal": "• 학습 데이터를 바꿔 가며 모델을 여러 번 학습한다고 생각해 보자. 이때 variance는 매번 얻은 예측값이 그 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "revised": "• 학습 데이터를 바꿔 가며 모델을 여러 번 학습한다고 생각해 보자. 이때 variance는 매번 얻은 예측값이 그 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "세 항은 각각 다음을 뜻한다.\n\n• bias²: 학습 데이터를 바꿔 가며 학습한 예측들의 평균이 참값에서 벗어난 정도의 제곱이다. 데이터를 아무리 바꿔도 평균적으로 남는 치우침이라서, 모델의 형태가 실제 관계를 담지 못할 때 커진다. 휘어진 관계를 직선으로 맞추면 어떤 데이터로 학습해도 휘어진 부분을 놓친다.",
+        "after": "• irreducible error: 관측값 $y$ 자체에 섞인 잡음의 분산이다. 참 함수 $f$ 를 정확히 알아서 $f(x)$ 로 예측해도 $y$ 와 $f(x)$ 는 $\\varepsilon$ 만큼 다르다. 그래서 같은 입력 $x$ 를 쓰는 한 어떤 모델로도 줄일 수 없다. 이 잡음의 일부가 관측하지 않은 변수에서 온 것이라면 그 변수를 입력에 추가해 줄일 수 있지만, 그때는 입력이 바뀌어 $f$ 와 $\\sigma_\\varepsilon^2$ 가 모두 다른 문제가 된다.\n\n모델을 고쳐서 줄일 수 있는 것은 bias² 와 variance 둘뿐이다."
+      },
+      "reviewOf": "fresh31",
+      "round": 6,
+      "rationale": "표준 오차 검수본처럼 반복할 작업을 먼저 제시했다. 예측값을 기준으로 평균을 구한다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-fresh32",
+      "batch": "D",
+      "article": "Apache Spark",
+      "role": "장애 증상과 원인 추정",
+      "title": "Apache Spark",
+      "source": "https://zzong2006.github.io/data_engineering/apache-spark",
+      "lines": [
+        46,
+        46
+      ],
+      "original": "한 executor 가 마스터 노드랑 연결이 끊어졌다고 스스로 죽어버리는 이슈가 있다. 대략 살펴보니 데이터의 skewness 가 심해서 특정 노드의 join 에서 과도한 연산이 발생해 지연이 발생하고 있는것 같다.",
+      "baseline": "한 executor 가 마스터 노드랑 연결이 끊어졌다고 스스로 죽어버리는 이슈가 있다. 대략 살펴보니 데이터의 skewness 가 심해서 특정 노드의 join 에서 과도한 연산이 발생해 지연이 발생하고 있는것 같다.",
+      "previous": {
+        "text": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐(skewness) 특정 노드에 join 연산이 집중되면서 처리가 지연되는 것 같다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐(skewness) 특정 노드에 join 연산이 집중되면서 처리가 지연되는 것 같다."
+      },
+      "proposal": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐 있다(skewness). 이 때문에 특정 노드에 join 연산이 집중돼 처리가 지연되는 것 같다.",
+      "revised": "마스터 노드와 연결이 끊기면서 executor 하나가 종료된다. 데이터를 살펴보니 분포가 한쪽으로 치우쳐 있다(skewness). 이 때문에 특정 노드에 join 연산이 집중돼 처리가 지연되는 것 같다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "1. executor 메모리 증가 시도 (--executor-memory 옵션 조정): 실패\n2. Spark partition 개수 증가 시도. 200(default) 개 에서 600 개로 늘림: 실패\n3. 단순히 repartitioning 개수만 늘릴게 아니라 column 도 같이 신경써줘야 할거 같아서, repartition 과 partitionBy 함수를 함께 사용했음\n4. 범인을 찾는것 같다. postgreSQL dataframe 에서 파티셔닝을 안해줘서 에러가 발생한 것 같음.",
+        "after": "skewness join 을 해결하기 위해 (우선 executor 의 코어수와 메모리 용량을 늘려서 돌려보긴 했지만..) 코드 상으로 해결할 수 있는 방법을 찾아보니 salting join 방식을 참고할 수 있을 것 같다: Salting 기법 예제 코드:: MESH KOREA | VROONG 테크 블로그"
+      },
+      "reviewOf": "fresh32",
+      "round": 6,
+      "rationale": "실제로 확인한 현상과 지연 원인에 대한 추측을 나눠 썼다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-retry-fresh02",
+      "batch": "retry",
+      "article": "Dynamic Batching",
+      "role": "배치를 처리하는 두 조건",
+      "title": "Dynamic Batching",
+      "source": "https://zzong2006.github.io/mlops/dynamic-batching",
+      "lines": [
+        35,
+        35
+      ],
+      "original": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "baseline": "• 동적 배치 (dynamic batching): 서버가 도착한 요청을 대기열에 모은다. 최대 배치 크기만큼 모이거나, 첫 요청이 최대 대기 시간만큼 기다렸으면, 그때까지 모인 요청을 묶어 실행한다.",
+      "previous": {
+        "text": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 번째 요청이 대기열에 들어온 시점부터 대기 시간을 잰다. 요청이 최대 배치 크기만큼 쌓이면 바로 처리하고, 그 전에 최대 대기 시간이 지나면 대기 중인 요청만 묶어서 처리한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 번째 요청이 대기열에 들어온 시점부터 대기 시간을 잰다. 요청이 최대 배치 크기만큼 쌓이면 바로 처리하고, 그 전에 최대 대기 시간이 지나면 대기 중인 요청만 묶어서 처리한다."
+      },
+      "proposal": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 요청이 대기열에 들어온 시점부터 대기 시간을 잰다.\n  • 최대 대기 시간이 지나기 전에 최대 배치 크기만큼 요청이 모이면 즉시 처리한다.\n  • 최대 대기 시간이 먼저 지나면 그때까지 모인 요청을 한 번에 처리한다.",
+      "revised": "• 동적 배치(dynamic batching)에서는 서버가 요청을 받아 대기열에 모은다. 첫 요청이 대기열에 들어온 시점부터 대기 시간을 잰다.\n  • 최대 대기 시간이 지나기 전에 최대 배치 크기만큼 요청이 모이면 즉시 처리한다.\n  • 최대 대기 시간이 먼저 지나면 그때까지 모인 요청을 한 번에 처리한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "정적 배치는 정해진 개수가 찰 때까지 기다리고, 동적 배치는 개수나 시간 중 먼저 닿는 쪽에서 실행한다.\n\n• 정적 배치 (static batching): 배치 크기를 정해 두고 그만큼 모일 때까지 기다린다. 요청이 적은 시간대에는 개수가 찰 때까지 계속 기다리므로 실시간 서빙에는 맞지 않다. 미리 모아 둔 데이터를 한꺼번에 처리하는 오프라인 추론 (batch inference) 에서 쓴다.",
+        "after": "아래 그림은 최대 배치 크기 4, 최대 대기 시간 2 ms 인 동적 배치가 두 경우에 언제 실행되는지 보여 준다. 주황 점은 요청이 도착한 시각이고, 회색 띠는 첫 요청부터 2 ms 동안의 대기 구간이다."
+      },
+      "reviewOf": "retry-fresh02",
+      "round": 6,
+      "extraContext": "최대 배치 크기가 4이고 최대 대기 시간이 2 ms라고 하자. 첫 요청이 들어오고 2 ms가 지났는데 요청이 3개뿐이라면 그 3개를 처리한다. 2 ms가 되기 전에 4개가 모이면 그 즉시 처리한다.",
+      "rationale": "두 조건 중 무엇이 먼저 충족되느냐에 따라 처리 시점이 달라진다. 문단 선택 검수본에서처럼 조건별로 항목을 나눴다.",
+      "refinedIn": 6,
+      "priorFeedback": " 첫번째 요청의 최대 대기 시간이 지나면 그때까지 모인 요청을 한 번에 처리한다. -> 약간 애매한데.. 다시 써줘도 좋을듯 전반적으로 괜찮긴해"
+    },
+    {
+      "id": "refine6-retry-fresh07",
+      "batch": "retry",
+      "article": "Confidence Interval (CI)",
+      "role": "95%의 기준",
+      "title": "신뢰 구간",
+      "source": "https://zzong2006.github.io/statistic/confidence-interval",
+      "lines": [
+        43,
+        43
+      ],
+      "original": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "baseline": "95% 신뢰 구간이란, 다양한 관측값에서 같은 방법으로 구간 추정 (interval estimation) 을 하면, 그 중의 95% 는 바른 parameter 를 포함하고 있는 구간을 말한다.",
+      "previous": {
+        "text": "95% 신뢰 구간이란, 표본을 새로 뽑아 같은 방법으로 구간 추정(interval estimation)을 반복하면 장기적으로 전체 구간의 95%가 실제 모수(parameter)를 포함한다는 뜻이다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "95% 신뢰 구간이란, 표본을 새로 뽑아 같은 방법으로 구간 추정(interval estimation)을 반복하면 장기적으로 전체 구간의 95%가 실제 모수(parameter)를 포함한다는 뜻이다."
+      },
+      "proposal": "95% 신뢰 구간이란 어떤 의미일까? 표본을 새로 뽑을 때마다 같은 방법으로 구간 추정(interval estimation)을 한다고 생각해 보자. 이때 장기적으로 추정한 구간의 95%가 실제 모수(parameter)를 포함한다.",
+      "revised": "95% 신뢰 구간이란 어떤 의미일까? 표본을 새로 뽑을 때마다 같은 방법으로 구간 추정(interval estimation)을 한다고 생각해 보자. 이때 장기적으로 추정한 구간의 95%가 실제 모수(parameter)를 포함한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "3. Example\n\n3.1. 95% 신뢰 구간",
+        "after": "동전을 100 번 던져서 앞면이 44 번 나왔을 때, 앞면이 나올 확률 $p$ 이 50% 라는 것이 적합한지 95% 신뢰 구간을 통해 판단하라.\n$p$ 의 신뢰 구간은 (0.343, 0.537) 이며, 다음을 통해 계산할 수 있다."
+      },
+      "reviewOf": "retry-fresh07",
+      "round": 6,
+      "extraContext": "같은 방식으로 신뢰 구간을 1,000번 구하면 그중 약 950개가 실제 모수를 포함할 것으로 기대한다. 어느 한 번의 실험에서 정확히 950개가 나온다는 보장은 없다.",
+      "rationale": "선호하신 첫 구절을 유지했다. 95%가 반복해서 구한 구간 전체에서 차지하는 비율임을 밝혔다.",
+      "refinedIn": 6,
+      "priorFeedback": "95% 신뢰 구간이란,  이렇게 필요한 두괄식을 앞에 붙이는건 좋아"
+    },
+    {
+      "id": "refine6-retry-fresh15",
+      "batch": "retry",
+      "article": "Quantization",
+      "role": "기울기를 전달하는 방향",
+      "title": "Quantization",
+      "source": "https://zzong2006.github.io/generative_ai/inference/quantization",
+      "lines": [
+        140,
+        140
+      ],
+      "original": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "baseline": "• 실제로는 반올림의 기울기가 거의 모든 곳에서 0 이라, backward 에서는 반올림이 없는 것처럼 기울기를 그대로 흘린다 (straight-through estimator).",
+      "previous": {
+        "text": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 단계를 건너뛰고, 다음 단계에서 받은 기울기를 이전 단계로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 단계를 건너뛰고, 다음 단계에서 받은 기울기를 이전 단계로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다."
+      },
+      "proposal": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산의 출력 쪽에서 받은 기울기를 입력 쪽으로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다.",
+      "revised": "• 반올림 함수의 기울기는 거의 모든 지점에서 0이다. 그래서 backward에서는 반올림 연산의 출력 쪽에서 받은 기울기를 입력 쪽으로 그대로 전달한다. 이 방식을 straight-through estimator라고 한다.",
+      "reason": "반올림 연산의 출력 쪽에서 받은 기울기를 입력 쪽으로 그대로 전달한다 -? 먼ㅅ로소리",
+      "revision": 6,
+      "decision": "rewrite",
+      "confirmed": false,
+      "context": {
+        "before": "• QAT (Quantization-Aware Training): 학습 (보통 fine-tuning) 중 forward 에서 값을 양자화했다가 되돌리는 연산 (fake quantization) 을 끼워 넣는다.\n• 모델은 반올림 오차가 있는 상태에서 loss 를 줄이도록 weight 를 맞춘다.\n• 정확도가 PTQ 보다 덜 떨어지지만 학습을 다시 해야 한다.",
+        "after": "보통 PTQ 를 먼저 해 보고, 정확도가 모자라면 QAT 로 간다."
+      },
+      "reviewOf": "retry-fresh15",
+      "round": 6,
+      "extraContext": "반올림 연산의 출력 쪽에서 기울기 3을 받았다고 하자. 반올림 함수의 기울기 0을 곱하면 입력 쪽으로 전달되는 값도 0이다. 여기서 설명한 straight-through estimator는 입력 쪽으로 3을 그대로 넘긴다.",
+      "rationale": "“이전 단계”와 “다음 단계”는 순전파와 역전파 중 어느 순서로 읽느냐에 따라 헷갈릴 수 있어 반올림 연산의 입출력을 기준으로 썼다.",
+      "refinedIn": 6,
+      "priorFeedback": "문장 자체가 잘 이해가 안됨 어려운느낌",
+      "updated": "2026-12-26T18:29:04.382676+00:00"
+    },
+    {
+      "id": "refine6-retry-fresh06",
+      "batch": "retry",
+      "article": "Low-Rank Adaptation (LoRA)",
+      "role": "논문의 가설과 용어",
+      "title": "LoRA",
+      "source": "https://zzong2006.github.io/generative_ai/training/lora",
+      "lines": [
+        107,
+        107
+      ],
+      "original": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "baseline": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "previous": {
+        "text": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 변하는 방향은 몇 개에 불과하다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 이 행렬의 “intrinsic rank”는 낮다는 뜻이다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 변하는 방향은 몇 개에 불과하다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 이 행렬의 “intrinsic rank”는 낮다는 뜻이다."
+      },
+      "proposal": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 논문에서는 이를 두고 가중치 변화량을 나타내는 행렬이 고차원이더라도 “intrinsic rank”는 낮다고 표현했다.",
+      "revised": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 논문에서는 이를 두고 가중치 변화량을 나타내는 행렬이 고차원이더라도 “intrinsic rank”는 낮다고 표현했다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "낮은 rank 로 충분한 이유",
+        "after": "• 사전학습 모델은 이미 일반적인 표현을 배웠다. 새 작업은 그 위에서 몇 방향만 조정하면 된다는 직관이다.\n• 실험에서도 GPT-3 175B 는 많은 작업에서 $r = 1$ 로도 높은 rank 와 비슷한 성능을 냈다."
+      },
+      "reviewOf": "retry-fresh06",
+      "round": 6,
+      "rationale": "무엇이 어떻게 변하는지 먼저 설명하고, 이 가설을 논문에서 어떤 용어로 표현했는지 이어 썼다.",
+      "extraContext": "원문에서 사전학습 가중치를 W₀, 미세조정 후의 가중치를 W로 표기했다. 이 문단에서 말하는 변화량은 두 가중치의 차이 ΔW = W − W₀다.",
+      "refinedIn": 6,
+      "priorFeedback": "새 작업에 맞출 때의 변화량이  -> 뭔소리임"
+    },
+    {
+      "id": "refine6-polish-fresh10",
+      "batch": "polish",
+      "article": "Accuracy",
+      "role": "분류 기준과 순위",
+      "title": "Accuracy와 AUC",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/accuracy",
+      "lines": [
+        34,
+        35
+      ],
+      "original": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "baseline": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "previous": {
+        "text": "1. 모든 메일에 똑같이 낮은 점수를 주는 모델은 모든 메일을 정상으로 분류해 Accuracy가 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델도 기준값을 그 점수보다 높게 설정하면 스팸까지 정상으로 분류해 Accuracy가 99%다. 이때 AUC는 1이다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "1. 모든 메일에 똑같이 낮은 점수를 주는 모델은 모든 메일을 정상으로 분류해 Accuracy가 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주는 모델도 기준값을 그 점수보다 높게 설정하면 스팸까지 정상으로 분류해 Accuracy가 99%다. 이때 AUC는 1이다."
+      },
+      "proposal": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 줘도 분류 기준값을 그 점수보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 이때 AUC는 1이다.",
+      "revised": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 줘도 분류 기준값을 그 점수보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 이때 AUC는 1이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• Accuracy 를 계산하려면 \"점수가 0.5 이상이면 스팸\" 처럼 기준값 (threshold) 을 먼저 정해야 한다. 기준값을 바꾸면 Accuracy 도 바뀐다.\n• AUC 는 기준값을 처음부터 끝까지 바꿔 본 결과를 숫자 하나로 줄인 값이다.\n• 스팸 한 통과 정상 메일 한 통을 무작위로 골랐을 때, 스팸 점수가 더 높을 확률과 같다.\n\n앞의 스팸 1 통 예시로 두 값을 나란히 놓으면 차이가 드러난다.",
+        "after": "Accuracy 가 같아도 순서를 매기는 능력은 전혀 다를 수 있다."
+      },
+      "reviewOf": "polish-fresh10",
+      "round": 6,
+      "rationale": "두 경우 모두 어떤 메일을 정상으로 분류했는지 밝히고 지표가 등장하는 순서를 맞췄다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-polish-fresh23",
+      "batch": "polish",
+      "article": "Hierarchical Navigable Small World (HNSW)",
+      "role": "거리를 계산하는 두 대상",
+      "title": "HNSW",
+      "source": "https://zzong2006.github.io/retrieval/indexing/hnsw",
+      "lines": [
+        220,
+        222
+      ],
+      "original": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "baseline": "• 조건에 맞는 상품이 1% 뿐이면, 맞는 점이 그래프 곳곳에 드문드문 흩어진다.\n• 이웃을 따라가도 맞는 점을 만나기 어려워 탐색이 길어지고, 후보 목록이 조건에 맞는 점으로 잘 차지 않는다.\n• 조건에 맞는 상품이 적으면 차라리 그 상품만 꺼내 전부 계산하는 편이 빠르고 정확하다.",
+      "previous": {
+        "text": "• 전체 상품 중 검색 조건을 만족하는 상품이 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 찾기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 이처럼 조건을 만족하는 상품이 적으면 해당 상품만 추려 검색어와 각 상품 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "• 전체 상품 중 검색 조건을 만족하는 상품이 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 찾기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 이처럼 조건을 만족하는 상품이 적으면 해당 상품만 추려 검색어와 각 상품 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다."
+      },
+      "proposal": "• 검색 조건을 만족하는 상품이 전체의 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 만나기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 조건에 맞는 상품이 적을 때는 해당 상품만 추려 검색어 벡터와 각 상품 벡터 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다.",
+      "revised": "• 검색 조건을 만족하는 상품이 전체의 1%라면 이 상품들에 해당하는 point가 그래프 곳곳에 흩어져 있다.\n• 이웃을 따라가도 조건에 맞는 point를 만나기 어려워 탐색 시간이 길어지고 후보 목록을 채우기도 어렵다.\n• 조건에 맞는 상품이 적을 때는 해당 상품만 추려 검색어 벡터와 각 상품 벡터 사이의 거리를 모두 계산하는 편이 더 빠르고 정확하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "\"재고가 있는 상품 중에서\", \"5 만 원 이하 중에서\" 처럼 조건이 붙는 검색이 많다.\n\n그래프를 따라가며 조건에 맞는 점만 결과에 담으면, 조건이 좁을수록 recall 이 떨어진다.\n\n• 조건에 안 맞는 점도 길로는 지나가야 그래프가 끊기지 않는다.",
+        "after": "조건이 얼마나 좁은지에 따라 방법을 고르는 이야기는 Filtered Vector Search 에 있다."
+      },
+      "reviewOf": "polish-fresh23",
+      "round": 6,
+      "rationale": "연관도 점수처럼 값의 의미를 밝힌 검수본을 참고했다. 검색어와 상품이 각각 어떤 형태로 거리 계산에 쓰이는지 명시했다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-fresh35",
+      "batch": "E",
+      "article": "Apache Iceberg",
+      "role": "파일과 문서의 차이",
+      "title": "Apache Iceberg",
+      "source": "https://zzong2006.github.io/data_engineering/apache-iceberg",
+      "lines": [
+        17,
+        17
+      ],
+      "original": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "baseline": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "previous": {
+        "text": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS가 관리하는 대상은 파일이다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 여부를 판단하지 않는다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS가 관리하는 대상은 파일이다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 여부를 판단하지 않는다."
+      },
+      "proposal": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 각 줄이 어떤 웹 문서인지 구분하지 않고 파일 단위로 데이터를 관리한다. 따라서 같은 문서가 두 번 저장돼도 중복 문서로 인식하지 않는다.",
+      "revised": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 각 줄이 어떤 웹 문서인지 구분하지 않고 파일 단위로 데이터를 관리한다. 따라서 같은 문서가 두 번 저장돼도 중복 문서로 인식하지 않는다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Apache Iceberg는 대용량 분석 테이블을 파일 위에서 안전하게 관리하기 위한 open table format이다.\n\n여기서 중요한 말은 \"테이블 포맷\"이다. Iceberg는 HDFS나 S3처럼 파일을 저장하는 저장소도 아니고, Apache Spark나 Presto처럼 쿼리를 실행하는 엔진도 아니다. 파일 저장소 위에 있는 데이터를 여러 엔진이 같은 테이블처럼 읽고 쓰게 해 주는 규칙과 메타데이터 계층에 가깝다.",
+        "after": "반대로 Iceberg 테이블은 이 파일들을 테이블로 관리한다. Spark가 MERGE INTO를 실행하면, 같은 key를 가진 row를 갱신하거나 새 row를 넣는 식으로 최종 테이블 상태를 만들 수 있다."
+      },
+      "reviewOf": "fresh35",
+      "round": 6,
+      "rationale": "파일을 관리하는 것과 각 줄에 담긴 문서의 중복을 판단하는 것을 구분했다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-fresh36",
+      "batch": "E",
+      "article": "LLM 대량 분류와 속성 추출",
+      "role": "일치율이 높아지는 조건",
+      "title": "LLM 분류 결과 검증",
+      "source": "https://zzong2006.github.io/generative_ai/llm/llm-%EB%8C%80%EB%9F%89-%EB%B6%84%EB%A5%98%EC%99%80-%EC%86%8D%EC%84%B1-%EC%B6%94%EC%B6%9C",
+      "lines": [
+        180,
+        183
+      ],
+      "original": "3. judge 와 사람의 일치도 검증: 골드셋에서 다수결 정답과 사람 정답이 얼마나 맞는지 본다.\n• 우연히 맞는 몫을 빼려면 Cohen's kappa 를 쓴다.\n• 한 카테고리가 대부분이면 전부 그 카테고리로 붙여도 일치율이 높게 나오기 때문이다.\n• 일치도가 낮으면 2 단계에서 낸 정확도 숫자를 믿을 수 없다.",
+      "baseline": "3. judge 와 사람의 일치도 검증: 골드셋에서 다수결 정답과 사람 정답이 얼마나 맞는지 본다.\n• 우연히 맞는 몫을 빼려면 Cohen's kappa 를 쓴다.\n• 한 카테고리가 대부분이면 전부 그 카테고리로 붙여도 일치율이 높게 나오기 때문이다.\n• 일치도가 낮으면 2 단계에서 낸 정확도 숫자를 믿을 수 없다.",
+      "previous": {
+        "text": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리가 대부분을 차지하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리가 대부분을 차지하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다."
+      },
+      "proposal": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리에 대부분의 글이 속하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다.",
+      "revised": "3. judge와 사람의 일치도 검증\n• 골드셋에서 LLM의 다수결로 정한 답과 사람이 정한 답이 얼마나 일치하는지 확인한다.\n• 한 카테고리에 대부분의 글이 속하면 모든 글을 해당 카테고리로 분류해도 일치율이 높게 나온다.\n• 우연히 일치하는 비율을 제외하기 위해 Cohen's kappa를 사용한다.\n• 일치도가 낮으면 2단계에서 측정한 정확도를 신뢰하기 어렵다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "2. LLM-as-a-judge 다수결: 매일 처리한 글의 일부(예: 1%)를 서로 다른 LLM 여러 개에 다시 분류시키고, 다수결로 정답을 만든다.\n• 주로 쓰는 모델(주 모델)의 정확도를 이 정답 기준으로 매일 측정한다.\n• 프롬프트, 모델, 후보 좁히기 방식을 바꿀 때마다 이 정확도가 나빠지지 않았는지 본다.\n• 당근 사례가 이 방식이다. 글에 실린 설정 예시는 주 모델 하나, 평가 모델 셋, 샘플 비율 1% 다.",
+        "after": "4. 서비스 지표: 결국 이 라벨을 쓰는 검색과 추천이 좋아졌는지 본다.\n• 카테고리로 결과를 좁히는 검색에서 원하는 글이 빠지지 않는지, 같은 카테고리만 줄줄이 나오지 않는지를 A/B 테스트로 확인한다."
+      },
+      "reviewOf": "fresh36",
+      "round": 6,
+      "rationale": "“한 카테고리가 대부분”에서 무엇의 대부분인지 명시했다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine6-fresh40",
+      "batch": "E",
+      "article": "Prompt Compression",
+      "role": "압축 비용과 이점",
+      "title": "Prompt Compression",
+      "source": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+      "lines": [
+        45,
+        45
+      ],
+      "original": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "baseline": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "previous": {
+        "text": "prompt가 짧으면 압축에 드는 비용 때문에 압축 효과가 크지 않을 수 있다. 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "prompt가 짧으면 압축에 드는 비용 때문에 압축 효과가 크지 않을 수 있다. 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다."
+      },
+      "proposal": "prompt가 짧으면 압축에 드는 비용 때문에 얻는 이점이 줄어들기 쉽다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "revised": "prompt가 짧으면 압축에 드는 비용 때문에 얻는 이점이 줄어들기 쉽다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "도입 여부는 아래 지표를 같이 보고 판단해야 한다.\n\n1. compression time\n2. target LLM TTFT\n3. end-to-end latency\n4. input token cost\n5. answer correctness\n6. citation faithfulness\n7. compression ratio adherence",
+        "after": "References\n\n• Prompt Compression Trends - From Token Pruning to Context Engineering"
+      },
+      "reviewOf": "fresh40",
+      "round": 6,
+      "rationale": "“압축 효과”는 압축률로도 읽힌다. 원문에서 말하는 비용을 고려한 이점과 압축률을 구분했다.",
+      "refinedIn": 6,
+      "priorFeedback": ""
+    },
+    {
+      "id": "fresh41",
+      "batch": "F",
+      "article": "Hard Negative",
+      "role": "정답과 label의 차이",
+      "title": "Hard Negative",
+      "source": "https://zzong2006.github.io/machine_learning/learning_paradigms/hard-negative",
+      "lines": [
+        72,
+        72
+      ],
+      "original": "검색 데이터는 질의마다 정답을 한두 개만 표시한다. 수백만 문서 중에 정답이 그것뿐이라는 뜻이 아니라, 사람이 확인한 것이 그것뿐이라는 뜻이다. 라벨이 없는 나머지 문서 중에도 실제 정답이 있다.",
+      "baseline": "검색 데이터는 질의마다 정답을 한두 개만 표시한다. 수백만 문서 중에 정답이 그것뿐이라는 뜻이 아니라, 사람이 확인한 것이 그것뿐이라는 뜻이다. 라벨이 없는 나머지 문서 중에도 실제 정답이 있다.",
+      "previous": null,
+      "proposal": "검색 데이터에는 질의마다 사람이 정답으로 확인한 문서 한두 개에만 label을 붙인다. 수백만 개의 문서 중 실제 정답이 한두 개뿐이라는 뜻은 아니다. label이 없는 문서 중에도 정답이 있다.",
+      "revised": "검색 데이터에는 질의마다 사람이 정답으로 확인한 문서 한두 개에만 label을 붙인다. 수백만 개의 문서 중 실제 정답이 한두 개뿐이라는 뜻은 아니다. label이 없는 문서 중에도 정답이 있다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• ANN 으로 hard negative 를 찾으려면 이미 어느 정도 학습된 모델이 있어야 한다.\n• 기본 구분도 못 하는 모델에 처음부터 어려운 negative 만 주면 학습이 불안정해진다.\n\nFalse Negative: 상위 후보에 섞인 정답",
+        "after": "hard negative 를 질의와 가까운 상위 후보에서 뽑으면, 그 라벨 없는 정답이 negative 로 같이 뽑힌다. 이것이 false negative 다. 모델은 정답을 질의에서 멀리 밀어내도록 학습하게 된다."
+      }
+    },
+    {
+      "id": "fresh42",
+      "batch": "F",
+      "article": "LLM 에이전트·도구 사용 벤치마크 비교",
+      "role": "검색기에 따른 정확도 차이",
+      "title": "에이전트 벤치마크",
+      "source": "https://zzong2006.github.io/generative_ai/agent/llm-agent-benchmarks",
+      "lines": [
+        99,
+        99
+      ],
+      "original": "• 도구: BrowseComp 의 검색 API 나 검색기. BrowseComp-Plus 에서 검색기만 바꿔도 같은 GPT-5 의 정확도가 55.9% 와 70.1% 로 갈렸다.",
+      "baseline": "• 도구: BrowseComp 의 검색 API 나 검색기. BrowseComp-Plus 에서 검색기만 바꿔도 같은 GPT-5 의 정확도가 55.9% 와 70.1% 로 갈렸다.",
+      "previous": null,
+      "proposal": "• 도구 — BrowseComp에서 어떤 검색 API나 검색기를 사용했는지 확인한다. BrowseComp-Plus에서는 같은 GPT-5를 사용하고 검색기만 바꿨을 때 정확도가 각각 55.9%와 70.1%로 나타났다.",
+      "revised": "• 도구 — BrowseComp에서 어떤 검색 API나 검색기를 사용했는지 확인한다. BrowseComp-Plus에서는 같은 GPT-5를 사용하고 검색기만 바꿨을 때 정확도가 각각 55.9%와 70.1%로 나타났다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "에이전트 벤치마크 점수는 모델 하나가 아니라 \"모델 + 도구 + 환경 + 채점 설정\" 의 결과다. 다음이 하나라도 다르면 같은 이름의 점수라도 비교가 성립하지 않는다.\n\n• 버전: BFCL V3 와 V4 는 종합 점수의 가중치가 다르고, τ-bench 는 과제 수정 전후 점수가 다르다.\n• 호출 방식: BFCL 의 FC 모드와 Prompt 모드, τ-bench 의 function calling 과 ReAct 형식.\n• 반복 횟수: τ-bench 의 pass^1 인지 pass^k 인지, k 와 실행 횟수.\n• 상대 모델: τ-bench 의 사용자 시뮬레이터 모델, BrowseComp 의 grader 모델.",
+        "after": "References\n\n• Patil et al. (2025), The Berkeley Function Calling Leaderboard (BFCL)"
+      }
+    },
+    {
+      "id": "fresh43",
+      "batch": "F",
+      "article": "Dropout",
+      "role": "layer별 설정과 비용",
+      "title": "Dropout",
+      "source": "https://zzong2006.github.io/machine_learning/deep_learning/dropout",
+      "lines": [
+        35,
+        35
+      ],
+      "original": "Dropout 확률을 레이어마다 다르게 유지해도 좋다. 다만, 이런 경우 각 layer 마다 hyperparameter 를 추가한것과 같으므로 tuning 에 추가적인 작업이 필요할 것이다.",
+      "baseline": "Dropout 확률을 레이어마다 다르게 유지해도 좋다. 다만, 이런 경우 각 layer 마다 hyperparameter 를 추가한것과 같으므로 tuning 에 추가적인 작업이 필요할 것이다.",
+      "previous": null,
+      "proposal": "Dropout 확률은 layer마다 다르게 설정해도 된다. 다만 이렇게 하면 각 layer에 hyperparameter가 하나씩 추가되므로 tuning에 더 많은 노력이 든다.",
+      "revised": "Dropout 확률은 layer마다 다르게 설정해도 된다. 다만 이렇게 하면 각 layer에 hyperparameter가 하나씩 추가되므로 tuning에 더 많은 노력이 든다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "keep_prob By Layers?",
+        "after": "Making Predictions at Test time\n\n중요한 점은 dropout 으로 학습된 모델을 이용할 경우, 예측 단계에서는 dropout 을 사용하지 않아야 한다. 왜냐하면, dropout 은 순전히 임의로 유닛들을 죽이거나 살리므로, 이에 따라 모델의 출력값이 변화하면 안되기 때문이다."
+      }
+    },
+    {
+      "id": "fresh44",
+      "batch": "F",
+      "article": "Context Switching",
+      "role": "실행 순서와 상태 전환",
+      "title": "Context Switching",
+      "source": "https://zzong2006.github.io/os/context-switching",
+      "lines": [
+        10,
+        10
+      ],
+      "original": "하나의 프로세스가 CPU 를 사용 중인 상태에서 다른 프로세스가 CPU 를 사용하도록 하기 위해, 이전의 프로세스의 상태 (문맥, context) 를 보관하고 새로운 프로세스의 상태를 적재하는 작업",
+      "baseline": "하나의 프로세스가 CPU 를 사용 중인 상태에서 다른 프로세스가 CPU 를 사용하도록 하기 위해, 이전의 프로세스의 상태 (문맥, context) 를 보관하고 새로운 프로세스의 상태를 적재하는 작업",
+      "previous": null,
+      "proposal": "Context Switching이란 CPU가 실행할 프로세스를 바꿀 때 현재 프로세스의 상태(문맥, context)를 저장하고 다음 프로세스의 상태를 불러오는 작업이다.",
+      "revised": "Context Switching이란 CPU가 실행할 프로세스를 바꿀 때 현재 프로세스의 상태(문맥, context)를 저장하고 다음 프로세스의 상태를 불러오는 작업이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Context Switching 이란?",
+        "after": "프로세스의 Context\n\n• CPU 가 해당 프로세스를 실행하기 위한 그 프로세스의 정보들\n• context 는 해당 프로세스의 데이터 구조인 PCB (Process Control Block) 에 저장됨"
+      }
+    },
+    {
+      "id": "fresh45",
+      "batch": "F",
+      "article": "DPO",
+      "role": "학습 데이터의 비교 기준",
+      "title": "DPO",
+      "source": "https://zzong2006.github.io/generative_ai/post_training/dpo",
+      "lines": [
+        174,
+        174
+      ],
+      "original": "예를 들어 chosen은 짧고 자연스러운데 rejected는 길고 딱딱하다면, 모델은 \"자연스러운 문체\"가 아니라 \"짧을수록 좋다\"는 잘못된 신호를 배울 수 있다. 그래서 pair를 만들 때는 가능하면 비교하고 싶은 기준을 분명히 잡아야 한다.",
+      "baseline": "예를 들어 chosen은 짧고 자연스러운데 rejected는 길고 딱딱하다면, 모델은 \"자연스러운 문체\"가 아니라 \"짧을수록 좋다\"는 잘못된 신호를 배울 수 있다. 그래서 pair를 만들 때는 가능하면 비교하고 싶은 기준을 분명히 잡아야 한다.",
+      "previous": null,
+      "proposal": "예를 들어 chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 이 경우 모델은 문체가 자연스러울수록 좋은 답변이라는 의도와 달리, 답변이 짧을수록 좋다고 학습할 수 있다. 따라서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다.",
+      "revised": "예를 들어 chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 이 경우 모델은 문체가 자연스러울수록 좋은 답변이라는 의도와 달리, 답변이 짧을수록 좋다고 학습할 수 있다. 따라서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "DPO에서 가장 흔한 실패는 알고리즘보다 데이터에서 나온다. chosen과 rejected 사이에 여러 요인이 한꺼번에 섞이면 모델이 무엇을 배워야 하는지 헷갈린다.",
+        "after": "SFT, RLHF, GRPO와 어떻게 구분할까"
+      }
+    },
+    {
+      "id": "fresh46",
+      "batch": "F",
+      "article": "Trie",
+      "role": "공통 코드 분리",
+      "title": "Trie",
+      "source": "https://zzong2006.github.io/algorithms/trie",
+      "lines": [
+        70,
+        70
+      ],
+      "original": "search 와 startsWith 는 글자를 따라 내려가는 과정이 같고, 마지막에 is_end 를 확인하는지만 다르다. 그래서 내려가는 부분을 _find 로 뺀다.",
+      "baseline": "search 와 startsWith 는 글자를 따라 내려가는 과정이 같고, 마지막에 is_end 를 확인하는지만 다르다. 그래서 내려가는 부분을 _find 로 뺀다.",
+      "previous": null,
+      "proposal": "search와 startsWith는 모두 글자를 하나씩 따라 트리를 내려간다. 두 함수의 차이는 마지막에 is_end를 확인하는지 여부다. 따라서 트리를 내려가는 공통 부분을 _find 함수로 분리한다.",
+      "revised": "search와 startsWith는 모두 글자를 하나씩 따라 트리를 내려간다. 두 함수의 차이는 마지막에 is_end를 확인하는지 여부다. 따라서 트리를 내려가는 공통 부분을 _find 함수로 분리한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "def search(self, word: str) -> bool:\nnode = self._find(word)\nreturn node is not None and node.is_end\n\ndef startsWith(self, prefix: str) -> bool:\nreturn self._find(prefix) is not None",
+        "after": "자주 하는 실수\n\n• 노드 하나를 객체 두 개로 표현하기. 자식 dict 를 담는 클래스와 is_end 를 담는 클래스를 따로 두면 curr[w].node.is_end, curr[w].trie 처럼 접근이 길어진다. 노드 클래스 하나에 children 과 is_end 를 함께 둔다."
+      }
+    },
+    {
+      "id": "fresh47",
+      "batch": "F",
+      "article": "Cache",
+      "role": "메모리 배치 비교",
+      "title": "Cache",
+      "source": "https://zzong2006.github.io/os/cache",
+      "lines": [
+        26,
+        26
+      ],
+      "original": "Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다. 아래는 두 자료구조의 memory layout 이다.",
+      "baseline": "Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다. 아래는 두 자료구조의 memory layout 이다.",
+      "previous": null,
+      "proposal": "Array의 원소들은 메모리에 연속으로 저장된다. 반면 linked list의 노드들은 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다.",
+      "revised": "Array의 원소들은 메모리에 연속으로 저장된다. 반면 linked list의 노드들은 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Cache Locality 와 자료구조\n\nCPU 는 특정 메모리에 접근할 때 그 주소 하나만 가져오지 않고, 근처 주소를 묶은 chunk 를 cache 에 함께 올려둔다. 그래서 다음 접근이 근처 주소이면 메인 메모리까지 가지 않고 cache 에서 바로 읽는다. 접근 패턴이 이 동작과 잘 맞으면 \"cache locality 가 좋다\" 고 한다 (참조).",
+        "after": "Address      Contents       | Address      Contents\nffff 0000    data[0]        | ffff 1000    l_data\nffff 0040    data[1]        |   ....\nffff 0080    data[2]        | ffff 3460    l_data->next\nffff 00c0    data[3]        |   ....\nffff 0100    data[4]        | ffff 8dc0    l_data->next->next"
+      }
+    },
+    {
+      "id": "fresh48",
+      "batch": "F",
+      "article": "Insert Interval",
+      "role": "여러 구간을 병합하는 경우",
+      "title": "Insert Interval",
+      "source": "https://zzong2006.github.io/algorithms/problems/insert-interval",
+      "lines": [
+        48,
+        48
+      ],
+      "original": "새 구간이 여러 구간을 한꺼번에 삼키는 경우는 2 번 루프가 start, end 를 계속 넓히며 처리한다. intervals 가 비어 있거나 새 구간이 맨 앞이나 맨 뒤에 들어가는 경우도 따로 처리할 필요가 없다.",
+      "baseline": "새 구간이 여러 구간을 한꺼번에 삼키는 경우는 2 번 루프가 start, end 를 계속 넓히며 처리한다. intervals 가 비어 있거나 새 구간이 맨 앞이나 맨 뒤에 들어가는 경우도 따로 처리할 필요가 없다.",
+      "previous": null,
+      "proposal": "새 구간이 여러 구간과 겹치면 2번 반복문에서 겹치는 구간을 하나씩 합치며 start와 end를 갱신한다. intervals가 비어 있거나 새 구간이 맨 앞이나 맨 뒤에 들어갈 때도 별도로 처리할 필요가 없다.",
+      "revised": "새 구간이 여러 구간과 겹치면 2번 반복문에서 겹치는 구간을 하나씩 합치며 start와 end를 갱신한다. intervals가 비어 있거나 새 구간이 맨 앞이나 맨 뒤에 들어갈 때도 별도로 처리할 필요가 없다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "while i < n and intervals[i][0] <= end:       # 2. 겹침: 새 구간을 넓힌다\nstart = min(start, intervals[i][0])\nend = max(end, intervals[i][1])\ni += 1\nresult.append([start, end])\n\nresult.extend(intervals[i:])                  # 3. 완전히 뒤\nreturn result",
+        "after": "구간 수를 $n$ 이라 하면 시간은 $O(n)$ 이다.\n\n맞닿은 구간"
+      }
+    },
+    {
+      "id": "retry-fresh31",
+      "batch": "retry",
+      "article": "Bias-variance tradeoff",
+      "role": "입력을 고정하고 예측값 비교",
+      "title": "Bias-variance tradeoff",
+      "source": "https://zzong2006.github.io/machine_learning/generalization/bias-variance-tradeoff",
+      "lines": [
+        41,
+        41
+      ],
+      "original": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "baseline": "• variance: 예측들이 자기 평균 주위로 흩어진 정도다. 학습 데이터가 바뀔 때 예측이 얼마나 흔들리는지를 나타내고, 모델이 학습 데이터의 잡음까지 따라갈 때 커진다.",
+      "previous": {
+        "text": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 노이즈까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+        "proposal": "• variance는 학습 데이터를 바꿔 가며 얻은 예측값들이 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 잡음까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+        "reason": "학습 데이터를 바꿔 가며 얻은 예측값들이 -> 모델이 그 데이터를 이용해  학습하고, 거기서 예측값을 꺼냈따는거지?",
+        "revision": 10,
+        "confirmed": false
+      },
+      "proposal": "• 학습 데이터를 새로 뽑을 때마다 같은 방식으로 모델을 학습하고, 각 모델에 동일한 입력을 넣어 예측값을 구한다고 생각해 보자. 이때 variance는 각 모델의 예측값이 그 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 노이즈까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "revised": "• 학습 데이터를 새로 뽑을 때마다 같은 방식으로 모델을 학습하고, 각 모델에 동일한 입력을 넣어 예측값을 구한다고 생각해 보자. 이때 variance는 각 모델의 예측값이 그 평균에서 얼마나 흩어져 있는지를 나타낸다. 모델이 학습 데이터의 노이즈까지 학습하면 데이터가 바뀔 때마다 예측값이 크게 달라져 variance가 커진다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "세 항은 각각 다음을 뜻한다.\n\n• bias²: 학습 데이터를 바꿔 가며 학습한 예측들의 평균이 참값에서 벗어난 정도의 제곱이다. 데이터를 아무리 바꿔도 평균적으로 남는 치우침이라서, 모델의 형태가 실제 관계를 담지 못할 때 커진다. 휘어진 관계를 직선으로 맞추면 어떤 데이터로 학습해도 휘어진 부분을 놓친다.",
+        "after": "• irreducible error: 관측값 $y$ 자체에 섞인 잡음의 분산이다. 참 함수 $f$ 를 정확히 알아서 $f(x)$ 로 예측해도 $y$ 와 $f(x)$ 는 $\\varepsilon$ 만큼 다르다. 그래서 같은 입력 $x$ 를 쓰는 한 어떤 모델로도 줄일 수 없다. 이 잡음의 일부가 관측하지 않은 변수에서 온 것이라면 그 변수를 입력에 추가해 줄일 수 있지만, 그때는 입력이 바뀌어 $f$ 와 $\\sigma_\\varepsilon^2$ 가 모두 다른 문제가 된다.\n\n모델을 고쳐서 줄일 수 있는 것은 bias² 와 variance 둘뿐이다."
+      },
+      "reviewOf": "refine6-fresh31",
+      "feedbackOf": "fresh31",
+      "round": 8,
+      "rationale": "학습 데이터가 달라질 때마다 모델을 다시 학습한다. 이렇게 학습한 모델들에 같은 입력을 넣고 각각의 예측값을 비교한다. 원문 수식에서 학습 데이터 D는 바뀌고 입력 x는 고정된다.",
+      "extraContext": "같은 집의 가격을 예측한다고 하자. 학습용 거래 내역을 매번 새로 뽑아 모델을 학습한다. 각 모델에 같은 집의 정보를 넣었을 때 예측 가격이 제각각이라면, 그 집에 대한 예측값의 분산이 큰 것이다."
+    },
+    {
+      "id": "retry-refine6-fresh29",
+      "batch": "retry",
+      "article": "F1 Score",
+      "role": "오분류로 인한 손실",
+      "title": "F1 Score",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/f1-score",
+      "lines": [
+        64,
+        64
+      ],
+      "original": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "baseline": "데이터의 클래스 빈도를 반영하려면 weighted 방식을 쓴다. 이 가중치는 사업적 중요도가 아니라 실제 샘플 수다. 클래스마다 오류 비용이 다르면 별도 비용 기준도 함께 평가한다.",
+      "previous": {
+        "text": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 각 클래스의 실제 샘플 수를 가중치로 사용하므로 클래스의 사업적 중요도는 반영되지 않는다. 클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다.",
+        "confirmed": false,
+        "reason": "클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다. -> 먼소리지",
+        "revision": 2,
+        "proposal": "클래스별 빈도를 반영하려면 weighted 방식을 사용한다. 이때 각 클래스의 실제 샘플 수를 가중치로 사용하므로 클래스의 사업적 중요도는 반영되지 않는다. 클래스마다 오류 비용이 다르면 비용을 기준으로도 따로 평가한다."
+      },
+      "proposal": "클래스별 빈도를 반영하려면 weighted F1을 사용한다. 이때 각 클래스의 가중치는 실제 샘플 수로 정하므로 해당 클래스가 사업적으로 얼마나 중요한지는 점수에 반영되지 않는다.\n\n어떤 클래스를 잘못 예측했느냐에 따라 손실이 다르다면, 모델의 오분류로 발생한 손실도 F1 점수와 별도로 평가한다.",
+      "revised": "클래스별 빈도를 반영하려면 weighted F1을 사용한다. 이때 각 클래스의 가중치는 실제 샘플 수로 정하므로 해당 클래스가 사업적으로 얼마나 중요한지는 점수에 반영되지 않는다.\n\n어떤 클래스를 잘못 예측했느냐에 따라 손실이 다르다면, 모델의 오분류로 발생한 손실도 F1 점수와 별도로 평가한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "어느 방식이 가장 좋은가?\n\n만약 분류하려는 class 가 모두 중요하고, 데이터셋의 클래스가 불균형하다면 macro average 가 무난한 선택이 될 것이다.",
+        "after": "마지막으로 데이터셋의 클래스가 밸런스가 맞고 전반적인 performance 를 쉽게 이해할 수 있는 metric 을 고려한다면 micro average 방식이 좋다."
+      },
+      "reviewOf": "refine6-fresh29",
+      "round": 10,
+      "rationale": "“비용을 기준으로 평가한다”에서 비용이 무엇인지 불분명했다. 샘플 수로 가중치를 정하는 단계와 잘못된 예측으로 발생한 손실을 살피는 단계를 나눴다.",
+      "priorFeedback": "",
+      "extraContext": "예를 들어, 정상 결제를 차단하면 한 건당 1만 원, 부정 결제를 통과시키면 한 건당 10만 원의 손실이 난다고 하자. 정상 결제 2건을 차단한 모델의 손실은 2만 원이고, 부정 결제 1건을 통과시킨 모델의 손실은 10만 원이다. 예측을 틀린 횟수가 더 적어도 손실은 더 클 수 있다. 이 금액은 예시이며 weighted F1 계산에 쓰는 가중치가 아니다."
+    },
+    {
+      "id": "refine7-p31",
+      "article": "한국어 검색 토크나이징",
+      "title": "어절과 단어",
+      "source": "https://zzong2006.github.io/retrieval/search_engine/%ED%95%9C%EA%B5%AD%EC%96%B4-%EA%B2%80%EC%83%89-%ED%86%A0%ED%81%AC%EB%82%98%EC%9D%B4%EC%A7%95",
+      "lines": [
+        38,
+        42
+      ],
+      "original": "한국어는 띄어쓰기 단위(어절)가 단어가 아니다. 한 어절에 여러 조각이 붙어 있다.\n\n• 조사: 캠핑의자를, 캠핑의자가 는 공백으로 자르면 캠핑의자 와 다른 term 이 된다.\n• 어미: 팝니다, 팔아요, 팔았던 은 모두 팔다 인데 글자가 다르다.\n• 복합명사: 캠핑의자 를 붙여 쓰는 사람도 있고 캠핑 의자 로 띄어 쓰는 사람도 있다.",
+      "proposal": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다. 같은 단어라도 조사나 어미, 띄어쓰기에 따라 다음처럼 표기가 달라진다.\n\n• 조사 — 공백을 기준으로 나누면 ‘캠핑의자를’과 ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미 — ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사 — ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다.",
+      "revised": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다. 같은 단어라도 조사나 어미, 띄어쓰기에 따라 다음처럼 표기가 달라진다.\n\n• 조사 — 공백을 기준으로 나누면 ‘캠핑의자를’과 ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미 — ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사 — ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "previous": {
+        "text": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다.\n\n• 조사: 공백을 기준으로 나누면 ‘캠핑의자를’, ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미: ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사: ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "한국어에서는 띄어쓰기 단위인 어절과 단어가 항상 일치하지는 않는다. 한 어절에 여러 요소가 결합하기도 한다.\n\n• 조사: 공백을 기준으로 나누면 ‘캠핑의자를’, ‘캠핑의자가’는 ‘캠핑의자’와 다른 term이 된다.\n• 어미: ‘팝니다’, ‘팔아요’, ‘팔았던’은 모두 ‘팔다’의 활용형이지만 표기가 다르다.\n• 복합명사: ‘캠핑의자’로 붙여 쓰기도 하고 ‘캠핑 의자’로 띄어 쓰기도 한다."
+      },
+      "baseline": "한국어는 띄어쓰기 단위(어절)가 단어가 아니다. 한 어절에 여러 조각이 붙어 있다.\n\n• 조사: 캠핑의자를, 캠핑의자가 는 공백으로 자르면 캠핑의자 와 다른 term 이 된다.\n• 어미: 팝니다, 팔아요, 팔았던 은 모두 팔다 인데 글자가 다르다.\n• 복합명사: 캠핑의자 를 붙여 쓰는 사람도 있고 캠핑 의자 로 띄어 쓰는 사람도 있다.",
+      "context": {
+        "before": "• n-gram 은 사전 없이 글자 조각으로 자른다.\n  • 오타와 신조어도 조각 일부가 겹쳐서 찾는다.\n  • 색인이 크고, 조각만 같은 엉뚱한 글이 함께 걸린다.\n• 실무에서는 같은 제목을 두 방식으로 함께 색인한다.\n  • 두 필드에서 함께 찾고, 형태소 쪽 점수에 가중치를 더 준다.\n\n공백으로 자르면 안 되는 이유",
+        "after": "캠핑 의자 로 검색하면 공백 기준 term 은 캠핑, 의자 다. doc1 의 term 은 캠핑의자, 팝니다 라서 하나도 안 겹친다. 영어처럼 공백으로 자르고 끝에 붙은 -s 만 떼는 방식으로는 이 문제를 못 푼다."
+      },
+      "reviewOf": "p31",
+      "role": "예시를 묶는 기준",
+      "round": 9,
+      "rationale": "조사와 어미 다음에 띄어쓰기가 등장하는 이유를 먼저 밝혔다. 세 예시 모두 같은 단어의 표기가 어떻게 달라지는지 보여 준다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-refine6-fresh35",
+      "batch": "E",
+      "article": "Apache Iceberg",
+      "role": "저장 단위와 중복 판정",
+      "title": "Apache Iceberg",
+      "source": "https://zzong2006.github.io/data_engineering/apache-iceberg",
+      "lines": [
+        17,
+        17
+      ],
+      "original": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "baseline": "예를 들어 웹 문서 수집 결과가 HDFS에 jsonl 파일로 떨어졌다고 해 보자. HDFS 입장에서는 그냥 파일과 줄이다. 같은 문서가 두 번 들어와도 HDFS는 \"중복 문서\"라는 개념을 모른다.",
+      "previous": {
+        "text": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 각 줄이 어떤 웹 문서인지 구분하지 않고 파일 단위로 데이터를 관리한다. 따라서 같은 문서가 두 번 저장돼도 중복 문서로 인식하지 않는다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "예를 들어 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 각 줄이 어떤 웹 문서인지 구분하지 않고 파일 단위로 데이터를 관리한다. 따라서 같은 문서가 두 번 저장돼도 중복 문서로 인식하지 않는다."
+      },
+      "proposal": "예를 들어, 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 데이터를 파일 단위로 관리한다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 문서로 인식하지 않는다.",
+      "revised": "예를 들어, 수집한 웹 문서를 HDFS에 jsonl 파일로 저장했다고 하자. HDFS는 데이터를 파일 단위로 관리한다. 파일의 각 줄이 어떤 웹 문서인지 구분하지 않으므로 같은 문서가 두 번 들어가도 중복 문서로 인식하지 않는다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Apache Iceberg는 대용량 분석 테이블을 파일 위에서 안전하게 관리하기 위한 open table format이다.\n\n여기서 중요한 말은 \"테이블 포맷\"이다. Iceberg는 HDFS나 S3처럼 파일을 저장하는 저장소도 아니고, Apache Spark나 Presto처럼 쿼리를 실행하는 엔진도 아니다. 파일 저장소 위에 있는 데이터를 여러 엔진이 같은 테이블처럼 읽고 쓰게 해 주는 규칙과 메타데이터 계층에 가깝다.",
+        "after": "반대로 Iceberg 테이블은 이 파일들을 테이블로 관리한다. Spark가 MERGE INTO를 실행하면, 같은 key를 가진 row를 갱신하거나 새 row를 넣는 식으로 최종 테이블 상태를 만들 수 있다."
+      },
+      "reviewOf": "refine6-fresh35",
+      "round": 9,
+      "rationale": "먼저 HDFS가 관리하는 단위를 설명하고, 그다음에 같은 웹 문서가 두 번 들어간 경우를 설명했다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-refine6-retry-fresh06",
+      "batch": "retry",
+      "article": "Low-Rank Adaptation (LoRA)",
+      "role": "가설과 용어의 관계",
+      "title": "LoRA",
+      "source": "https://zzong2006.github.io/generative_ai/training/lora",
+      "lines": [
+        107,
+        107
+      ],
+      "original": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "baseline": "원 논문의 가설은 새 작업에 맞추는 변화량은 고차원 행렬이어도 실제로 쓰는 방향이 몇 개 안 된다는 것이다. 논문은 이를 변화량의 \"intrinsic rank\" 가 낮다고 표현했다.",
+      "previous": {
+        "text": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 논문에서는 이를 두고 가중치 변화량을 나타내는 행렬이 고차원이더라도 “intrinsic rank”는 낮다고 표현했다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "LoRA 논문에서는 모델을 새로운 작업에 맞게 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 논문에서는 이를 두고 가중치 변화량을 나타내는 행렬이 고차원이더라도 “intrinsic rank”는 낮다고 표현했다."
+      },
+      "proposal": "LoRA 논문에서는 새로운 작업에 맞게 모델을 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 그 행렬의 “intrinsic rank”는 낮다는 뜻이다.",
+      "revised": "LoRA 논문에서는 새로운 작업에 맞게 모델을 미세조정할 때 가중치가 몇 개의 방향으로만 변한다고 가정했다. 가중치 변화량을 고차원 행렬로 표현하더라도 그 행렬의 “intrinsic rank”는 낮다는 뜻이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "낮은 rank 로 충분한 이유",
+        "after": "• 사전학습 모델은 이미 일반적인 표현을 배웠다. 새 작업은 그 위에서 몇 방향만 조정하면 된다는 직관이다.\n• 실험에서도 GPT-3 175B 는 많은 작업에서 $r = 1$ 로도 높은 rank 와 비슷한 성능을 냈다."
+      },
+      "reviewOf": "refine6-retry-fresh06",
+      "round": 9,
+      "rationale": "한 문장에 몰려 있던 간접 인용을 줄였다. 가중치가 어떻게 변하는지 먼저 밝히고, 논문에서 말하는 intrinsic rank가 무엇을 가리키는지 이어 썼다.",
+      "extraContext": "원문에서 사전학습 가중치를 W₀, 미세조정 후의 가중치를 W로 표기했다. 이 문단에서 말하는 변화량은 두 가중치의 차이 ΔW = W − W₀다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-fresh45",
+      "batch": "F",
+      "article": "DPO",
+      "role": "두 답변의 차이",
+      "title": "DPO",
+      "source": "https://zzong2006.github.io/generative_ai/post_training/dpo",
+      "lines": [
+        174,
+        174
+      ],
+      "original": "예를 들어 chosen은 짧고 자연스러운데 rejected는 길고 딱딱하다면, 모델은 \"자연스러운 문체\"가 아니라 \"짧을수록 좋다\"는 잘못된 신호를 배울 수 있다. 그래서 pair를 만들 때는 가능하면 비교하고 싶은 기준을 분명히 잡아야 한다.",
+      "baseline": "예를 들어 chosen은 짧고 자연스러운데 rejected는 길고 딱딱하다면, 모델은 \"자연스러운 문체\"가 아니라 \"짧을수록 좋다\"는 잘못된 신호를 배울 수 있다. 그래서 pair를 만들 때는 가능하면 비교하고 싶은 기준을 분명히 잡아야 한다.",
+      "previous": {
+        "text": "예를 들어 chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 이 경우 모델은 문체가 자연스러울수록 좋은 답변이라는 의도와 달리, 답변이 짧을수록 좋다고 학습할 수 있다. 따라서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "예를 들어 chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 이 경우 모델은 문체가 자연스러울수록 좋은 답변이라는 의도와 달리, 답변이 짧을수록 좋다고 학습할 수 있다. 따라서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다."
+      },
+      "proposal": "예를 들어, chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 두 답변은 문체와 길이가 모두 다르다. 자연스러운 문체를 학습시키려 해도 모델은 답변이 짧을수록 좋다고 학습할 수 있다. 그래서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다.",
+      "revised": "예를 들어, chosen은 짧고 자연스러운 답변이고 rejected는 길고 딱딱한 답변이라고 하자. 두 답변은 문체와 길이가 모두 다르다. 자연스러운 문체를 학습시키려 해도 모델은 답변이 짧을수록 좋다고 학습할 수 있다. 그래서 pair를 만들 때는 가능하면 어떤 기준으로 두 답변을 비교할지 명확히 정한다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "DPO에서 가장 흔한 실패는 알고리즘보다 데이터에서 나온다. chosen과 rejected 사이에 여러 요인이 한꺼번에 섞이면 모델이 무엇을 배워야 하는지 헷갈린다.",
+        "after": "SFT, RLHF, GRPO와 어떻게 구분할까"
+      },
+      "reviewOf": "fresh45",
+      "round": 9,
+      "rationale": "선호한 답변의 길이와 문체가 함께 달라진다는 점을 먼저 짚어, 모델이 길이를 학습할 수도 있는 이유를 연결했다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-fresh47",
+      "batch": "F",
+      "article": "Cache",
+      "role": "배열과 연결 리스트의 비교 기준",
+      "title": "Cache",
+      "source": "https://zzong2006.github.io/os/cache",
+      "lines": [
+        26,
+        26
+      ],
+      "original": "Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다. 아래는 두 자료구조의 memory layout 이다.",
+      "baseline": "Array 는 원소가 연속된 메모리 블럭에 놓이고, linked list 는 각 노드의 메모리가 연속이라는 보장이 없다. 아래는 두 자료구조의 memory layout 이다.",
+      "previous": {
+        "text": "Array의 원소들은 메모리에 연속으로 저장된다. 반면 linked list의 노드들은 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "Array의 원소들은 메모리에 연속으로 저장된다. 반면 linked list의 노드들은 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다."
+      },
+      "proposal": "배열(array)과 연결 리스트(linked list)를 순회할 때, 다음에 읽을 원소가 메모리에서도 바로 옆에 있을까? 배열의 원소는 메모리에 연속으로 저장된다. 반면 연결 리스트의 노드는 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다.",
+      "revised": "배열(array)과 연결 리스트(linked list)를 순회할 때, 다음에 읽을 원소가 메모리에서도 바로 옆에 있을까? 배열의 원소는 메모리에 연속으로 저장된다. 반면 연결 리스트의 노드는 메모리에 연속으로 저장된다는 보장이 없다. 아래는 두 자료구조의 메모리 배치(memory layout)다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Cache Locality 와 자료구조\n\nCPU 는 특정 메모리에 접근할 때 그 주소 하나만 가져오지 않고, 근처 주소를 묶은 chunk 를 cache 에 함께 올려둔다. 그래서 다음 접근이 근처 주소이면 메인 메모리까지 가지 않고 cache 에서 바로 읽는다. 접근 패턴이 이 동작과 잘 맞으면 \"cache locality 가 좋다\" 고 한다 (참조).",
+        "after": "Address      Contents       | Address      Contents\nffff 0000    data[0]        | ffff 1000    l_data\nffff 0040    data[1]        |   ....\nffff 0080    data[2]        | ffff 3460    l_data->next\nffff 00c0    data[3]        |   ....\nffff 0100    data[4]        | ffff 8dc0    l_data->next->next"
+      },
+      "reviewOf": "fresh47",
+      "round": 9,
+      "rationale": "Cache에서 지적한 전환을 반영했다. 두 자료구조가 갑자기 등장하지 않도록 메모리에서 다음 원소가 어디에 있는지 먼저 물었다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-refine6-fresh40",
+      "batch": "E",
+      "article": "Prompt Compression",
+      "role": "압축에 드는 시간",
+      "title": "Prompt Compression",
+      "source": "https://zzong2006.github.io/generative_ai/inference/prompt-compression",
+      "lines": [
+        45,
+        45
+      ],
+      "original": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "baseline": "짧은 prompt에서는 압축 overhead가 이득을 잡아먹기 쉽다. 반대로 5k token 이상 RAG context처럼 input이 길고 Prefill이 병목인 경우에는 LLMLingua 계열을 평가해볼 만하다.",
+      "previous": {
+        "text": "prompt가 짧으면 압축에 드는 비용 때문에 얻는 이점이 줄어들기 쉽다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "prompt가 짧으면 압축에 드는 비용 때문에 얻는 이점이 줄어들기 쉽다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다."
+      },
+      "proposal": "prompt가 짧으면 압축에 드는 시간 때문에 입력을 줄여도 이득이 크지 않을 수 있다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "revised": "prompt가 짧으면 압축에 드는 시간 때문에 입력을 줄여도 이득이 크지 않을 수 있다. 반면 5k token 이상의 RAG context처럼 입력이 길고 Prefill이 병목이라면 LLMLingua 계열을 평가해 볼 만하다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "도입 여부는 아래 지표를 같이 보고 판단해야 한다.\n\n1. compression time\n2. target LLM TTFT\n3. end-to-end latency\n4. input token cost\n5. answer correctness\n6. citation faithfulness\n7. compression ratio adherence",
+        "after": "References\n\n• Prompt Compression Trends - From Token Pruning to Context Engineering"
+      },
+      "reviewOf": "refine6-fresh40",
+      "round": 9,
+      "rationale": "앞 문단의 compression time과 이어지도록 무엇에 시간이 드는지 명시했다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "refine7-refine6-polish-fresh10",
+      "batch": "polish",
+      "article": "Accuracy",
+      "role": "AUC가 달라지는 이유",
+      "title": "Accuracy와 AUC",
+      "source": "https://zzong2006.github.io/machine_learning/metrics/accuracy",
+      "lines": [
+        34,
+        35
+      ],
+      "original": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "baseline": "1. 모든 메일에 같은 낮은 점수를 줘서 전부 정상으로 판정하는 모델은 Accuracy 가 99% 다. 하지만 스팸과 정상 메일의 순서를 전혀 구분하지 못해 AUC 는 0.5 다. 무작위로 줄 세운 것과 같다.\n2. 스팸에 가장 높은 점수를 주는 모델은 AUC 가 1 이다. 그런데 기준값을 그 점수보다 높게 잡으면 스팸도 정상으로 판정해, Accuracy 는 똑같이 99% 다.",
+      "previous": {
+        "text": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 줘도 분류 기준값을 그 점수보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 이때 AUC는 1이다.",
+        "confirmed": false,
+        "reason": "",
+        "revision": 0,
+        "proposal": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 줘도 분류 기준값을 그 점수보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 이때 AUC는 1이다."
+      },
+      "proposal": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주더라도 분류 기준값을 그보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 하지만 스팸의 점수가 모든 정상 메일보다 높으므로 AUC는 1이다.",
+      "revised": "1. 모든 메일에 똑같이 낮은 점수를 주면 스팸까지 정상으로 분류해 Accuracy는 99%다. 스팸과 정상 메일의 순위를 구분하지 못하므로 AUC는 무작위로 순위를 매겼을 때와 같은 0.5다.\n2. 스팸에 가장 높은 점수를 주더라도 분류 기준값을 그보다 높게 설정하면 모든 메일을 정상으로 분류해 Accuracy는 99%다. 하지만 스팸의 점수가 모든 정상 메일보다 높으므로 AUC는 1이다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "• Accuracy 를 계산하려면 \"점수가 0.5 이상이면 스팸\" 처럼 기준값 (threshold) 을 먼저 정해야 한다. 기준값을 바꾸면 Accuracy 도 바뀐다.\n• AUC 는 기준값을 처음부터 끝까지 바꿔 본 결과를 숫자 하나로 줄인 값이다.\n• 스팸 한 통과 정상 메일 한 통을 무작위로 골랐을 때, 스팸 점수가 더 높을 확률과 같다.\n\n앞의 스팸 1 통 예시로 두 값을 나란히 놓으면 차이가 드러난다.",
+        "after": "Accuracy 가 같아도 순서를 매기는 능력은 전혀 다를 수 있다."
+      },
+      "reviewOf": "refine6-polish-fresh10",
+      "round": 9,
+      "rationale": "두 모델 모두 분류 결과가 같은데 AUC가 왜 달라지는지 점수의 순위와 연결했다.",
+      "refinedIn": 7,
+      "priorFeedback": ""
+    },
+    {
+      "id": "fresh49",
+      "batch": "G",
+      "article": "Inverted Index",
+      "role": "문서 목록 병합",
+      "title": "Inverted Index",
+      "source": "https://zzong2006.github.io/retrieval/sparse/inverted-index",
+      "lines": [
+        94,
+        94
+      ],
+      "original": "posting list 는 문서 ID 순으로 정렬돼 있어서 합치는 데 한 번만 훑으면 된다. 두 목록의 맨 앞을 비교하며 작은 쪽을 한 칸씩 넘기면, 병합 정렬의 병합 단계처럼 합집합과 교집합이 동시에 나온다.",
+      "baseline": "posting list 는 문서 ID 순으로 정렬돼 있어서 합치는 데 한 번만 훑으면 된다. 두 목록의 맨 앞을 비교하며 작은 쪽을 한 칸씩 넘기면, 병합 정렬의 병합 단계처럼 합집합과 교집합이 동시에 나온다.",
+      "previous": null,
+      "proposal": "두 posting list는 문서 ID 순으로 정렬돼 있어 각각 한 번씩만 훑어도 합집합과 교집합을 구할 수 있다. 병합 정렬의 병합 단계처럼 두 목록의 맨 앞에 있는 문서 ID를 비교하면서 작은 쪽을 한 칸씩 넘긴다.",
+      "revised": "두 posting list는 문서 ID 순으로 정렬돼 있어 각각 한 번씩만 훑어도 합집합과 교집합을 구할 수 있다. 병합 정렬의 병합 단계처럼 두 목록의 맨 앞에 있는 문서 ID를 비교하면서 작은 쪽을 한 칸씩 넘긴다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "검색어 Quick Foxes 가 quick, fox 두 term 이 되면, 두 term 의 posting list 를 꺼낸다.\n\nquick → doc1, doc3, doc4\nfox   → doc1, doc2\n\n• OR (합집합): doc1, doc2, doc3, doc4\n• 단어 하나라도 들어 있으면 결과에 넣는다.\n• AND (교집합): doc1\n• 단어가 전부 들어 있는 문서만 남는다.",
+        "after": "실제로는 posting list 에 건너뛰기 정보(skip data)가 붙어 있어서, 교집합을 구할 때 한쪽에 없는 구간은 통째로 건너뛴다.\n\n걸린 문서의 순서는 TF 와 문서 길이, 단어가 얼마나 드문지로 매긴 점수가 정한다 (BM25)."
+      }
+    },
+    {
+      "id": "fresh50",
+      "batch": "G",
+      "article": "Apache Parquet",
+      "role": "사용 조건과 장점",
+      "title": "Apache Parquet",
+      "source": "https://zzong2006.github.io/hadoop/apache-parquet",
+      "lines": [
+        16,
+        18
+      ],
+      "original": "Parquet는 압축과 encoding 효율이 좋고, schema를 함께 저장할 수 있다. Spark, Hive, Presto, Trino 같은 분석 엔진과 잘 맞기 때문에 data lake의 기본 저장 포맷으로 자주 선택된다.\n\n특히 feature table이나 log table처럼 column 수가 많고 일부 column만 읽는 workload에서는 columnar storage의 장점이 크다.",
+      "baseline": "Parquet는 압축과 encoding 효율이 좋고, schema를 함께 저장할 수 있다. Spark, Hive, Presto, Trino 같은 분석 엔진과 잘 맞기 때문에 data lake의 기본 저장 포맷으로 자주 선택된다.\n\n특히 feature table이나 log table처럼 column 수가 많고 일부 column만 읽는 workload에서는 columnar storage의 장점이 크다.",
+      "previous": null,
+      "proposal": "feature table이나 log table처럼 column이 많고 그중 일부만 읽는 경우에는 Parquet의 columnar storage 방식이 특히 유리하다.\n\nParquet는 압축과 encoding 효율이 높고 schema를 데이터와 함께 저장할 수 있다. Spark, Hive, Presto, Trino 같은 분석 엔진과도 잘 맞아 data lake의 기본 저장 포맷으로 자주 쓰인다.",
+      "revised": "feature table이나 log table처럼 column이 많고 그중 일부만 읽는 경우에는 Parquet의 columnar storage 방식이 특히 유리하다.\n\nParquet는 압축과 encoding 효율이 높고 schema를 데이터와 함께 저장할 수 있다. Spark, Hive, Presto, Trino 같은 분석 엔진과도 잘 맞아 data lake의 기본 저장 포맷으로 자주 쓰인다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "Apache Parquet\n\nApache Parquet는 Hadoop ecosystem에서 널리 쓰이는 columnar storage file format이다. Row 단위로 저장하는 CSV와 달리 column 단위로 데이터를 묶어 저장하므로, 분석 query에서 필요한 column만 읽기 좋다.\n\n왜 쓰나",
+        "after": "CSV와의 차이\n\n| 구분 | CSV | Apache Parquet |\n| --- | --- | --- |\n| 저장 방식 | row-oriented text | columnar binary |\n| Schema | 별도 관리 필요 | file metadata에 포함 |\n| 압축 효율 | 낮은 편 | 높은 편 |\n| 분석 query | 전체 row scan이 잦음 | 필요한 column 중심으로 읽기 쉬움 |"
+      }
+    },
+    {
+      "id": "fresh51",
+      "batch": "G",
+      "article": "Random Forest (RF)",
+      "role": "분할 기준 선택",
+      "title": "Random Forest",
+      "source": "https://zzong2006.github.io/machine_learning/trees/random-forest",
+      "lines": [
+        52,
+        53
+      ],
+      "original": "• 방법: 트리가 노드에서 데이터를 분할할 때, 전체 feature 중 일부만 무작위로 고르고 그 안에서만 최적의 분할 기준을 찾는다.\n• 예시: feature 가 10 개(나이, 소득, 직업 등)라면, 분기점마다 10 개를 모두 보지 않고 무작위로 3–4 개만 뽑아 그중 가장 좋은 분할 기준을 찾는다.",
+      "baseline": "• 방법: 트리가 노드에서 데이터를 분할할 때, 전체 feature 중 일부만 무작위로 고르고 그 안에서만 최적의 분할 기준을 찾는다.\n• 예시: feature 가 10 개(나이, 소득, 직업 등)라면, 분기점마다 10 개를 모두 보지 않고 무작위로 3–4 개만 뽑아 그중 가장 좋은 분할 기준을 찾는다.",
+      "previous": null,
+      "proposal": "• 방법 — 트리의 각 노드에서 전체 feature 중 일부를 무작위로 선택하고, 선택한 feature만으로 최적의 분할 기준을 찾는다.\n• 예시 — 나이, 소득, 직업 등 feature가 10개라고 하자. 분기점마다 10개 중 3–4개를 무작위로 뽑아 그중에서 가장 좋은 분할 기준을 찾는다.",
+      "revised": "• 방법 — 트리의 각 노드에서 전체 feature 중 일부를 무작위로 선택하고, 선택한 feature만으로 최적의 분할 기준을 찾는다.\n• 예시 — 나이, 소득, 직업 등 feature가 10개라고 하자. 분기점마다 10개 중 3–4개를 무작위로 뽑아 그중에서 가장 좋은 분할 기준을 찾는다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "특성 샘플링 (열 샘플링): 무작위 노드 분할",
+        "after": "• 목적: 트리 간 상관관계를 줄여 숲의 다양성을 높인다.\n• 랜덤 포레스트를 단순 bagging 과 구분 짓는 가장 중요한 특징이다.\n• 아주 강력한 예측 변수가 있으면 대부분의 트리가 그 변수를 상위 노드에서 쓰게 되어 트리끼리 비슷해진다(상관관계가 높아진다).\n• 특성 샘플링은 이 상관관계를 줄여서 개별 트리의 약점을 서로 보완하게 만든다."
+      }
+    },
+    {
+      "id": "fresh52",
+      "batch": "G",
+      "article": "LFU",
+      "role": "두 교체 정책의 차이",
+      "title": "LFU",
+      "source": "https://zzong2006.github.io/algorithms/lfu",
+      "lines": [
+        16,
+        16
+      ],
+      "original": "LRU는 “얼마나 최근에 썼는가”를 보고, LFU는 “얼마나 자주 썼는가”를 본다. 자주 쓰이는 hot item을 오래 보존하는 데는 LFU가 유리하지만, 예전에 많이 쓰였던 항목이 계속 남는 cache pollution 문제가 생길 수 있다.",
+      "baseline": "LRU는 “얼마나 최근에 썼는가”를 보고, LFU는 “얼마나 자주 썼는가”를 본다. 자주 쓰이는 hot item을 오래 보존하는 데는 LFU가 유리하지만, 예전에 많이 쓰였던 항목이 계속 남는 cache pollution 문제가 생길 수 있다.",
+      "previous": null,
+      "proposal": "LRU는 항목을 얼마나 최근에 사용했는지, LFU는 얼마나 자주 사용했는지를 기준으로 제거할 항목을 결정한다. LFU는 자주 사용하는 항목(hot item)을 오래 유지하는 데 유리하다. 다만 예전에 자주 사용했던 항목이 cache에 계속 남는 문제(cache pollution)가 생길 수 있다.",
+      "revised": "LRU는 항목을 얼마나 최근에 사용했는지, LFU는 얼마나 자주 사용했는지를 기준으로 제거할 항목을 결정한다. LFU는 자주 사용하는 항목(hot item)을 오래 유지하는 데 유리하다. 다만 예전에 자주 사용했던 항목이 cache에 계속 남는 문제(cache pollution)가 생길 수 있다.",
+      "reason": "",
+      "revision": 0,
+      "decision": "",
+      "confirmed": false,
+      "context": {
+        "before": "LFU\n\nLFU(Least Frequently Used)는 사용 빈도가 가장 낮은 항목을 먼저 제거하는 replacement policy다. cache나 페이지 교체 알고리즘에서 LRU와 함께 비교된다.\n\nLRU와의 차이",
+        "after": "실무에서 볼 점\n\n실제 시스템에서는 빈도에 시간 감쇠를 넣거나, LRU와 LFU를 섞어 recency와 frequency를 같이 본다. 추천, 검색, feature store cache처럼 트래픽 패턴이 크게 바뀌는 환경에서는 단순 LFU만으로는 부족한 경우가 많다."
+      }
+    }
+  ]
+}

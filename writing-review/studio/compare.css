@@ -1,0 +1,337 @@
+:root {
+  font:
+    16px "Noto Sans KR",
+    "Malgun Gothic",
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: #262522;
+  background: #fbfaf7;
+  --accent: #ba400f;
+  --line: #e5e1d9;
+  --muted: #716c64;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+p,
+h1 {
+  margin: 0;
+}
+a,
+button,
+summary {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
+  touch-action: manipulation;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #ec713b;
+  outline-offset: 3px;
+}
+header,
+nav,
+.meta,
+.actions,
+#answers button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 0 4vw;
+  height: 66px;
+  font-size: 15px;
+  color: #615d55;
+}
+nav {
+  gap: 26px;
+  height: 100%;
+}
+nav strong {
+  color: var(--accent);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  border-bottom: 3px solid #f26a34;
+  padding-top: 3px;
+}
+#status,
+.hint,
+#count,
+#result {
+  font-size: 14px;
+  color: var(--muted);
+}
+main {
+  width: min(100% - 64px, 1020px);
+  margin: clamp(36px, 7vh, 88px) auto 55px;
+}
+.meta {
+  color: var(--accent);
+  font-size: 16px;
+}
+#track {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 34px;
+}
+#track i {
+  height: 4px;
+  flex: 1;
+  background: var(--line);
+  border-radius: 3px;
+}
+#track .current,
+.done {
+  background: #f36529;
+}
+#track .past {
+  background: #ffb189;
+}
+h1 {
+  font-size: clamp(26px, 3.3vw, 36px);
+  letter-spacing: -0.055em;
+  line-height: 1.38;
+  outline: none;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+#context {
+  font-size: 17px;
+  line-height: 1.8;
+  margin-top: 18px;
+  color: #585349;
+  word-break: keep-all;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+#pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 30px 0 24px;
+}
+#pair button {
+  padding: 26px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  text-align: left;
+  font-size: 19px;
+  line-height: 1.8;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  border-radius: 18px;
+  box-shadow: 0 2px 4px #34241005;
+}
+#pair[data-kind="소제목"] button {
+  font-weight: bold;
+  font-size: 23px;
+}
+#pair[data-kind="글 구성"] button {
+  line-height: 2;
+}
+.badge {
+  background: #f4f2ed;
+  color: #5b574f;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 17px;
+}
+.actions {
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.actions button:last-child {
+  border-color: transparent;
+  color: var(--muted);
+  background: none;
+}
+.hint {
+  text-align: center;
+  margin: 18px 0;
+  line-height: 1.6;
+}
+#cancel {
+  margin: 18px auto 0;
+  background: none;
+  color: var(--muted);
+  border: none;
+}
+#cancel:not([hidden]) {
+  display: block;
+}
+button[aria-pressed="true"],
+.actions button[aria-pressed="true"]:last-child {
+  border-color: #f26a34;
+  background: #fff4eb;
+  color: var(--accent);
+}
+@media (hover: hover) {
+  a:hover,
+  summary:hover,
+  #cancel:hover {
+    color: var(--accent);
+  }
+  .pointing button:hover,
+  .pointing #pair button:hover,
+  .pointing .actions button:last-child:hover {
+    border-color: #f26a34;
+    background: #fff9f4;
+    color: var(--accent);
+  }
+  .pointing button:hover .badge {
+    background: #f26a34;
+    color: white;
+  }
+}
+details {
+  border-top: 1px solid var(--line);
+  margin: 38px auto 0;
+  padding-top: 20px;
+  font-size: 15px;
+  color: #615d55;
+}
+#answers {
+  margin-top: 16px;
+  display: grid;
+  gap: 7px;
+}
+#answers button {
+  font-size: 15px;
+  gap: 8px;
+  text-align: left;
+}
+#answers b {
+  white-space: nowrap;
+  color: var(--accent);
+}
+#end {
+  text-align: center;
+}
+.done {
+  color: white;
+  font-weight: bold;
+  border-radius: 50%;
+  width: 44px;
+  line-height: 44px;
+  margin: 0 auto 18px;
+  font-size: 24px;
+}
+#result {
+  margin-top: 12px;
+}
+#error {
+  background: #fff0e6;
+  color: #a03308;
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 10px;
+}
+@media (max-width: 740px) {
+  header {
+    padding: 0 16px;
+    font-size: 14px;
+    height: 54px;
+  }
+  nav {
+    gap: 15px;
+  }
+  #status {
+    font-size: 12px;
+  }
+  main {
+    width: calc(100% - 32px);
+    margin: 26px auto;
+  }
+  #track {
+    margin: 10px 0 22px;
+  }
+  .meta {
+    font-size: 14px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  #context {
+    font-size: 15px;
+    margin-top: 12px;
+  }
+  #pair {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+  #pair button,
+  #pair[data-kind="소제목"] button {
+    padding: 16px 14px;
+    flex-direction: row;
+    gap: 12px;
+    font-size: 16px;
+    line-height: 1.65;
+    border-radius: 14px;
+  }
+  #pair[data-kind="소제목"] button {
+    font-size: 18px;
+  }
+  .badge {
+    width: 27px;
+    height: 27px;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .actions {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .actions button {
+    padding: 12px 9px;
+    white-space: nowrap;
+  }
+  .hint {
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .hint span {
+    display: none;
+  }
+  details {
+    margin-top: 24px;
+  }
+  #answers button {
+    font-size: 14px;
+    padding: 11px;
+  }
+}
+@media (max-width: 355px) {
+  .actions button {
+    padding: 11px 6px;
+  }
+  .actions {
+    font-size: 13px;
+  }
+  nav {
+    gap: 10px;
+  }
+}
