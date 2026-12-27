@@ -47,10 +47,6 @@ if STYLE:
             "/compare": ("compare.html", "text/html"),
             "/compare.js": ("compare.js", "text/javascript"),
             "/compare.css": ("compare.css", "text/css"),
-        }
-    )
-    files.update(
-        {
             "/flow": ("flow.html", "text/html"),
             "/flow.js": ("flow.js", "text/javascript"),
             "/flow.css": ("flow.css", "text/css"),
@@ -85,7 +81,8 @@ def comparisons():
 
 def save_choice(body):
     pairs, notes = comparisons()
-    pair = next(p for p in pairs if p["id"] == field(body, "id", 120))
+    key = field(body, "id", 120)
+    pair = next(p for p in pairs if p["id"] == key)
     prev = notes.get(pair["id"], {})
     if (
         pair["version"] != body["version"]
@@ -368,10 +365,10 @@ def check_records():
                 raise ValueError(f"{row['id']}의 {parent}가 없습니다.")
         return by_id
 
-    paragraphs = {}
+    paragraph_ids = set()
     for filename in ("edits.json", "review.json", "style-review.json"):
         rows = json.loads((FEEDBACK / filename).read_bytes())["items"]
-        paragraphs.update(index(rows, "reviewOf"))
+        paragraph_ids.update(index(rows, "reviewOf"))
         print(filename, len(rows))
 
     articles = index(
@@ -390,10 +387,10 @@ def check_records():
     pairs, notes = comparisons()
     by_id = index(pairs, "followUpOf")
     for pair in pairs:
-        if pair["sourceId"] not in paragraphs and pair["sourceId"] not in articles:
+        if pair["sourceId"] not in paragraph_ids and pair["sourceId"] not in articles:
             raise ValueError(f"{pair['id']}의 출처가 없습니다.")
     for key, note in notes.items():
-        if any(note[k] != v for k, v in by_id[key].items()):
+        if any(note.get(k) != v for k, v in by_id[key].items()):
             raise ValueError(f"{key}의 선택 당시 문항이 변경됐습니다.")
     print(
         f"글 {len(articles)}개, 비교 {len(pairs)}개, 응답 {len(notes)}개 연결 확인 완료"

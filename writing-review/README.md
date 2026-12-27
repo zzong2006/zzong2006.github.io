@@ -44,7 +44,7 @@ python writing-review/studio/studio.py --open
 | A/B 비교 | [compare-content.json](comparisons/compare-content.json) | [compare-reviews.json](comparisons/compare-reviews.json) |
 
 초기 [직접 수정](feedback/edits.json)과 [재검수](feedback/review.json) 기록도 보존한다.
-이전 화면이 필요하면 실행 명령에 각각 `--draft` 또는 `--review`를 추가한다.
+이전 화면이 필요하면 실행 명령에 각각 `--draft` 또는 `--review`를 추가한다. A/B 비교의 차수는 문단 검수 이력과 별개다.
 
 문단의 이전 제안은 `reviewOf`, 글 구성의 원문은 `originalId`, A/B 후속 문항의 이전 비교는 `followUpOf`로 찾는다.
 기존 응답이 있는 문항의 본문과 ID는 유지한다. 문장을 다시 쓰면 새 ID로 추가해야 인용 위치와 선택 당시의 두 안을 보존할 수 있다.

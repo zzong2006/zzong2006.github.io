@@ -92,7 +92,7 @@ $("reuse").onclick = () => {
 }
 function prepareReview() {
   document.body.classList.add("reviewMode")
-  const label = styleOnly ? "3차 · 문체 검수" : "2차 검수"
+  const label = styleOnly ? "문단 검수" : "초기 재검수"
   document.title = label + " · 문장 작업실"
   document.querySelector(".byline").textContent = label
   $("newLabel").textContent = styleOnly ? "문체 수정안" : "재작성안"
@@ -137,7 +137,9 @@ $("contextOpen").onclick = async () => {
   try {
     const notes = await (await fetch("/notes")).json()
     if (current() !== r || !dialog.open) return
-    for (const [n, note] of notes[r.reviewOf ?? r.id] ?? []) section(n + "차 검수 메모", note)
+    for (const [n, note] of notes[r.reviewOf ?? r.id] ?? []) {
+      section(n === 1 ? "초기 수정 메모" : "초기 재검수 메모", note)
+    }
   } catch {
     if (!r.reviewOf && r.previous?.reason) section("이전 검수 메모", r.previous.reason.trim())
   }
@@ -715,7 +717,9 @@ function review() {
   pairs.replaceChildren()
   $("export").disabled = !confirmed().length
   if (!latestRows().some(finished))
-    pairs.append(el("p", "desc", "아직 확정한 문단이 없어요. ‘확정하고 다음’을 눌러 주세요."))
+    pairs.append(
+      el("p", "desc", second ? "아직 검수한 문단이 없어요." : "아직 확정한 문단이 없어요."),
+    )
   latestRows()
     .filter(finished)
     .forEach((r) => {
