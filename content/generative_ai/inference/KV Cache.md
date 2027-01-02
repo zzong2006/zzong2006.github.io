@@ -33,7 +33,7 @@ LLM 이 「오늘」 다음에 올 말을 만든다고 하자. 모델은 답을 
 **앞 토큰의 K·V 는 뒤에 토큰이 붙어도 바뀌지 않는다.** 이것이 저장해 두고 다시 써도 되는 이유다.
 
 - LLM 의 attention 은 causal mask 로 뒤에 오는 토큰을 가린다. 그림의 점수 칸에서 오른쪽 위가 빈 이유다.
-- 그래서 「오늘」 의 계산은 「날씨가」 가 붙든 말든 모든 층에서 같고, 거기서 만든 K·V 도 같다.
+- 그래서 「오늘」 의 계산은 「날씨가」 가 붙든 말든 모든 층(layer)에서 같고, 거기서 만든 K·V 도 같다.
 
 토큰이 많아지면 차이가 크게 벌어진다. 프롬프트 1,000 토큰을 넣고 답변 1,000 토큰을 만들 때, 모델에 넣는 토큰 위치를 모두 더하면 캐시가 없을 때 1,499,500 번, 있을 때 1,999 번이다 (계산은 부록). **캐시가 없으면 계산량이 답변 길이의 제곱으로 늘고, 있으면 길이에 비례해 는다.**
 
@@ -66,7 +66,7 @@ $$
 \text{KV cache 바이트} = 2 \times n_{\text{layers}} \times n_{\text{kv}} \times d_h \times b \times T \times B
 $$
 
-- $2$ 는 key 와 value, $n_{\text{layers}}$ 는 층 수, $n_{\text{kv}}$ 는 key·value head 수, $d_h$ 는 head 하나의 벡터 길이다.
+- $2$ 는 key 와 value, $n_{\text{layers}}$ 는 층(layer) 수, $n_{\text{kv}}$ 는 key·value head 수, $d_h$ 는 head 하나의 벡터 길이다.
 - $b$ 는 숫자 하나의 바이트 수다. BF16·FP16 은 2, FP8 은 1 이다.
 - $T$ 는 시퀀스의 토큰 수(프롬프트 + 지금까지 만든 답변), $B$ 는 동시에 처리하는 요청 수다.
 - 앞의 다섯 항을 곱하면 토큰 하나의 크기가 되고, 뒤의 두 항은 그런 토큰이 몇 개인지다.
@@ -124,6 +124,8 @@ Llama 3 8B 의 설정(Hugging Face `config.json`)은 층 32 개(`num_hidden_laye
   - 모델 구조가 바뀌므로 학습 때 정한다. 원리와 품질 비교는 [[Attention 최적화 기법]] 노트에 있다.
 - **KV 양자화는 숫자 하나의 바이트 수를 줄인다.** 캐시를 FP8 로 저장하면 BF16 의 절반이다.
   - 근사이므로 품질 변화를 따로 확인해야 한다. 2 비트까지 내린 방법(KIVI)도 있다. 일반적인 내용은 [[Quantization]] 노트에 있다.
+- **LastKV 는 오래된 토큰의 캐시를 저장하는 층(layer) 수를 줄인다.** 최근 토큰은 층마다 저장하고, 오래된 토큰은 깊은 층 하나의 key·value 만 남겨 모든 층이 함께 읽는다.
+  - 그림에는 없는 2026년 방법이다. 기존 모델에 쓰려면 추가로 학습해야 한다. 동작과 품질 변화는 [[LastKV]] 노트에 있다.
 - **PagedAttention 은 토큰 하나의 크기가 아니라 빈자리를 줄인다.** 답변이 얼마나 길어질지 모르니, 기존 서빙 시스템은 요청마다 최대 길이만큼 메모리를 미리 잡았다.
   - Kwon et al. (2023, Figure 2) 의 측정에서 기존 시스템은 캐시용 메모리의 20.4–38.2% 에만 실제 key·value 를 담았고, 16 토큰 블록을 필요할 때 할당하는 vLLM 은 96.3% 를 담았다.
   - 같은 프롬프트로 답변을 여러 개 뽑을 때는 공통 앞부분의 블록을 함께 쓴다.
@@ -165,6 +167,7 @@ DeepSeek-V3 의 attention 크기(층 61 개, query head 128 개, head 길이 128
 | KV 양자화 | 숫자 하나의 바이트 | FP8 이면 절반, 2 비트면 8 분의 1 (양자화 상수와 원래 정밀도로 남기는 최근 토큰은 뺀 계산) |
 | sliding window | 토큰 수를 층마다 W 로 제한 | Mistral 7B 는 W = 4096, 32K 시퀀스에서 8 배 감소 (Jiang et al., 2023, 2절) |
 | hybrid (Mamba·linear attention 층 + attention 층) | 층 수를 attention 층 수로 | Jamba(8 층 중 1 층만 attention) 는 256K 문맥에서 4 GB, Mixtral 은 32 GB (Lieber et al., 2024, Table 1) |
+| [[LastKV]] | 오래된 토큰을 저장하는 층 수를 1 로 | Qwen4-35B-A3B(캐시를 쌓는 층 10 개) 는 256K 문맥에서 5 GiB 가 약 0.5 GiB 로 준다 |
 | PagedAttention | 없음 (빈자리를 줄임) | 토큰당 크기는 그대로, 같은 메모리에 요청을 더 담는다 |
 | NSA, DSA | 없음 | 줄지 않는다 (DSA 는 indexer 의 key 가 더 붙는다). decode 한 스텝에 읽는 양이 준다 |
 | FlashAttention, Flash-Decoding | 없음 | 그대로. 캐시를 읽는 커널이 빨라진다 |
@@ -173,6 +176,7 @@ DeepSeek-V3 의 attention 크기(층 61 개, query head 128 개, head 길이 128
 
 - [[attention function|Attention]] — query·key·value, causal mask
 - [[Attention 최적화 기법]] — MQA·GQA·MLA, FlashAttention, sparse attention 의 원리
+- [[LastKV]] — 오래된 토큰의 캐시를 한 층만 남기는 방법
 - [[Prefill]], [[vllm]], [[Quantization]]
 - Llama Team, Meta, 2024, [The Llama 3 Herd of Models](https://arxiv.org/abs/2407.21783) — Table 3
 - Hugging Face 사본의 설정 파일 — [Llama 3 8B config.json](https://huggingface.co/unsloth/llama-3-8b/blob/main/config.json), [Llama 2 7B config.json](https://huggingface.co/NousResearch/Llama-2-7b-hf/blob/main/config.json)
